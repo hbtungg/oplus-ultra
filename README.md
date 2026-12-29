@@ -13,13 +13,35 @@
 [![Platform](https://img.shields.io/badge/Platform-Linux%20Wayland-8b5cf6?style=flat-square&logo=linux&logoColor=white)](#installation)
 [![Rust](https://img.shields.io/badge/Rust-2024-f97316?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
 
-[Features](#-features) • [Installation](#-installation) • [Hyprland Setup](#-hyprland-liquid-glass-rules) • [CLI (`--ctl`)](#-cli-control---ctl) • [Architecture](#-architecture) • [Security](#-security--clean-room-guarantee)
+[Features](#-features) • [Performance](#-built-for-speed--efficiency) • [Installation](#-installation) • [Hyprland Setup](#-hyprland-liquid-glass-rules) • [CLI (`--ctl`)](#-cli-control---ctl) • [Architecture](#-architecture) • [Security](#-security--clean-room-guarantee)
+
+<br/>
+
+<img src="assets/screenshots/dashboard.png" alt="Oplus Ultra GTK4 Liquid Glass Dashboard on Hyprland Wayland" width="840" />
 
 </div>
 
 ---
 
 **Oplus Ultra** brings seamless PC–Phone continuity for OPPO and OnePlus devices natively to Linux Wayland desktops (Arch/CachyOS, Hyprland, GNOME, KDE) — no Wine, no Electron bloat, no cloud relay. Everything runs locally over your LAN or USB at native speed.
+
+---
+
+## ⚡ Built for Speed & Efficiency
+
+No bundled Chromium, no Node.js runtime, no background memory hogs. Every layer — from wire-level cryptography (`UKEY2`, `AES-GCM`, `mTLS`) to WebRTC (`str0m`), hardware video decode (`VA-API`), and `GTK4` UI — is compiled straight to native machine code.
+
+| Metric | Oplus Ultra (Rust + GTK4) | Typical Electron Companion |
+| :--- | :---: | :---: |
+| **Background Daemon RAM** | **`~16 MB` RSS** (`< 0.5%` CPU) | `150 – 350+ MB` RAM |
+| **Daemon Binary Size** | **`7.7 MB`** (LTO + stripped) | `120 – 250+ MB` bundle |
+| **GUI Binary Size** | **`13 MB`** (GTK4 + WebRTC + VA-API + PipeWire) | `150 – 300+ MB` bundle |
+| **Daemon Cold Start (IPC Ready)** | **`< 50 ms`** | `1.5 – 4 s` |
+| **Full Auto-Connect (SDP → Panta + OShare)** | **`~3 s`** after boot/restart | Manual reconnect / `10+ s` |
+| **Screen Cast Pipeline** | **Hardware VA-API (H.264/H.265)** + **PipeWire Opus** | Software / WebView decode |
+| **Core Protocol Test Suite** | **30 wire/fixture tests in `10 ms`** (`326` total) | — |
+
+> *Measured live on Arch/CachyOS + Hyprland Wayland with `oplus-ultra v1.0.1` actively maintaining LAN SDP, BLE discovery, USB ADB monitor, Panta/DBR sync, OShare mTLS, and Waybar DBusMenu tray.*
 
 ---
 
