@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Native GTK4 + Libadwaita Liquid Glass GUI client for oplus-ultra"
+description = "Native GTK4 + Libadwaita GUI client for oplus-ultra"
 
 [[bin]]
 name = "oplus-ultra-gui"

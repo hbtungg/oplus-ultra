@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | `oplus-core-proto` | `crates/core-proto` | Giao thức thuần không I/O: SDP, SCP, UKEY2, Panta/OAF, DBRouter AES-128-GCM, DataBus, OShare TL-mode-2 & RPC, Cast ODMF/UIBC |
 | `oplus-ultra-daemon` | `crates/daemon` | Dịch vụ nền bất đồng bộ (`tokio`): Discovery (SDP/BLE/USB ADB), SCP/Panta, DataBus (Wayland Clipboard, D-Bus Notifications), OShare mTLS `46890` + Live-Edit `inotify`, WebRTC `str0m` + PipeWire Opus, Unix IPC socket `0600` |
-| `oplus-ultra-gui` | `crates/gui` | Giao diện gốc GTK4 + Libadwaita Liquid Glass cho Hyprland: Quản lý thiết bị & công tắc DataBus, File Browser OShare đầy đủ, Cửa sổ Screen Cast VA-API DMA-BUF zero-copy |
+| `oplus-ultra-gui` | `crates/gui` | Giao diện gốc GTK4 + Libadwaita cho Hyprland: Quản lý thiết bị & công tắc DataBus, File Browser OShare đầy đủ, Cửa sổ Screen Cast VA-API DMA-BUF zero-copy |
 
 ---
 
@@ -29,7 +29,7 @@
 | `141ca76` | **Phase 2:** DataBus Clipboard 2 chiều Wayland (`wl-copy`/`wl-paste`), D-Bus Notifications (`zbus`), Smart OTP (VI/EN/ZH), Incoming Call, App Relay | Live-verified Find X8 |
 | `46efc10` | **Phase 3:** OShare RPC builders, dual-channel `[104, 110]`, `file.monitor` 2-frame WebP→PNG thumbnail pipeline, `--ctl recent_files` | Live-verified Find X8 |
 | `709edf2` | **Phase 4:** Cast `Oplus_Cast` signaling, ODMF TCP server (raw 32B P-256 ECDH + AES-256-GCM), UDP Time Sync, UIBC binary encoder (`28B`/`39B`/`42B`, lock-screen `displayId = 996`) | Live-verified Find X8 |
-| `9adc309` | **Phase 5:** Native GTK4 + Libadwaita Liquid Glass GUI + systemd user service + desktop entry + Hyprland rules | Live-verified |
+| `9adc309` | **Phase 5:** Native GTK4 + Libadwaita GUI + systemd user service + desktop entry + Hyprland rules | Live-verified |
 | `6b24e33` | **Chặng 1:** Panta keepalive + epoch auto-reconnect, OShare TL-mode-2 (`BLOCK_ACK`, 64-bit replay window, gzip uplink), `init.connected` mTLS (`0600`) + TOFU SHA-256 pinning, file server mTLS `46890` (stored ZIP & `folder-stream`), Live-Edit `inotify`, D-Bus Copy/Open/Download thật, Drag-to-Cast | Live-verified Find X8 |
 | `85f1f17` | **Chặng 2:** OShare File Browser đầy đủ (Albums/Categories/Storage/Thumbnails, pagination fallback `25000`, lọc UUID dir), Grid/List toggle, `GtkPopoverMenu` chuột phải, thẻ nổi **Mới trên điện thoại**, công tắc DataBus `Oplus_MacConnect.switchStatus`, giải mã `smallIconByteStr` hiển thị icon app gốc | Live-verified Find X8 |
 | `06efddd` | **Chặng 3:** WebRTC `str0m` dual-peer (Video H.264/H.265 + SCTP `OdmfDataChannel` + RTCP PLI throttle `500ms`; Audio Opus `PT 111` cô lập), FFmpeg VA-API `/dev/dri/renderD128` → zero-copy DMA-BUF (`GdkDmabufTextureBuilder` + fallback `GdkMemoryTexture`), PipeWire + `libopus` ring `150ms`, cửa sổ Cast GTK4 (touch/scroll/phím tắt/dynamic resize `SET_PARAMETER`/Drag-to-Cast) | Live-verified Find X8 |

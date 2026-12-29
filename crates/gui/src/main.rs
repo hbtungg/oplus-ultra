@@ -1,4 +1,4 @@
-//! `oplus-ultra-gui` — Native GTK4 + Libadwaita Liquid Glass desktop client for
+//! `oplus-ultra-gui` — Native GTK4 + Libadwaita desktop client for
 //! OPPO / OnePlus / realme devices on Linux (Wayland / Hyprland), powered by
 //! the embedded `oplus-ultra-daemon` engine and native WebRTC + VA-API + PipeWire media stack.
 
@@ -280,7 +280,7 @@ fn build_ui(app: &adw::Application) {
     pair_card.append(&pair_reject_btn);
     pair_card.append(&pair_accept_btn);
 
-    // Compact Liquid Glass update banner (shown only when a newer GitHub release is available).
+    // Compact translucent update banner (shown only when a newer GitHub release is available).
     let update_banner = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     update_banner.add_css_class("new-on-phone-card");
     update_banner.set_margin_top(8);

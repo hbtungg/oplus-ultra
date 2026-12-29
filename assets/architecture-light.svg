@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="arch-title-l arch-desc-l">
+  <title id="arch-title-l">oplus-ultra System Architecture and Media Pipeline</title>
+  <desc id="arch-desc-l">Data flow across ColorOS device, three Rust workspace crates (oplus-core-proto, oplus-ultra-daemon, oplus-ultra-gui), and the Linux desktop stack (Wayland, VA-API, PipeWire, D-Bus).</desc>
+  <defs>
+    <linearGradient id="arch-bg-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EDF2F7"/>
+    </linearGradient>
+    <pattern id="arch-grid-l" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#0F172A" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+    <style>
+      .sans { font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .dash-flow { stroke-dasharray: 5 5; animation: dash-move 18s linear infinite; }
+      @keyframes dash-move { to { stroke-dashoffset: -180; } }
+      @media (prefers-reduced-motion: reduce) { .dash-flow { animation: none; } }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="419" rx="14" fill="url(#arch-bg-l)" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="1" y="1" width="1198" height="418" rx="14" fill="url(#arch-grid-l)"/>
+
+  <!-- Header -->
+  <text x="32" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="1" fill="#0369A1">SYSTEM ARCHITECTURE · DATA &amp; MEDIA PIPELINE</text>
+  <text x="1168" y="34" text-anchor="end" class="mono" font-size="10.5" fill="#64748B">LOCAL LAN / USB · NO CLOUD RELAY</text>
+  <line x1="32" y1="46" x2="1168" y2="46" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- COLUMN 1: ColorOS Phone -->
+  <g transform="translate(32, 66)">
+    <rect x="0" y="0" width="232" height="322" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="18" y="28" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#64748B">PEER DEVICE</text>
+    <text x="18" y="50" class="sans" font-size="16" font-weight="700" fill="#0F172A">ColorOS / OxygenOS</text>
+
+    <rect x="16" y="70" width="200" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="28" y="91" class="mono" font-size="11" font-weight="600" fill="#0F172A">Panta · DBRouter</text>
+    <text x="28" y="109" class="mono" font-size="9.5" fill="#475569">HMAC-SHA512 · AES-128-GCM</text>
+
+    <rect x="16" y="132" width="200" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="28" y="153" class="mono" font-size="11" font-weight="600" fill="#0F172A">OShare mTLS</text>
+    <text x="28" y="171" class="mono" font-size="9.5" fill="#475569">HTTPS/WSS :46890 · TOFU</text>
+
+    <rect x="16" y="194" width="200" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="28" y="215" class="mono" font-size="11" font-weight="600" fill="#0F172A">Cast WebRTC</text>
+    <text x="28" y="233" class="mono" font-size="9.5" fill="#475569">P-256 ECDH · AES-256-GCM</text>
+
+    <rect x="16" y="256" width="200" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="28" y="277" class="mono" font-size="11" font-weight="600" fill="#0F172A">Discovery &amp; Pair</text>
+    <text x="28" y="295" class="mono" font-size="9.5" fill="#475569">LAN SDP · BLE · USB ADB</text>
+  </g>
+
+  <!-- COLUMN 2: Rust Workspace -->
+  <g transform="translate(376, 66)">
+    <rect x="0" y="0" width="424" height="114" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="18" y="24" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#0369A1">CRATE · SYSTEMD --USER SERVICE</text>
+    <text x="18" y="46" class="mono" font-size="15" font-weight="700" fill="#0F172A">oplus-ultra-daemon</text>
+    <text x="18" y="70" class="sans" font-size="12" fill="#1E293B">Auto-connect (KSC + last_ip + SDP) · DataBus (Clipboard / Notify / OTP)</text>
+    <text x="18" y="90" class="sans" font-size="12" fill="#475569">OShare Streaming · Live-Edit (stat poll) · Self-Updater · UDS IPC (0600)</text>
+
+    <line x1="212" y1="114" x2="212" y2="146" stroke="#0284C7" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="132" y="121" width="160" height="18" rx="4" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1"/>
+    <text x="212" y="133.5" text-anchor="middle" class="mono" font-size="9.5" fill="#0369A1">UDS IPC · SO_PEERCRED</text>
+
+    <rect x="0" y="146" width="424" height="114" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="18" y="170" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#0369A1">CRATE · NATIVE GTK4 + LIBADWAITA CLIENT</text>
+    <text x="18" y="192" class="mono" font-size="15" font-weight="700" fill="#0F172A">oplus-ultra-gui</text>
+    <text x="18" y="216" class="sans" font-size="12" fill="#1E293B">str0m Dual-Peer WebRTC (isolated Video + Audio) · 500 ms RTCP PLI</text>
+    <text x="18" y="236" class="sans" font-size="12" fill="#475569">Dedicated Video Decoder Thread · UIBC SCTP Input · Photo/File Browser</text>
+
+    <rect x="0" y="276" width="424" height="46" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="18" y="296" class="mono" font-size="12" font-weight="700" fill="#0F172A">oplus-core-proto</text>
+    <text x="18" y="313" class="mono" font-size="10" fill="#475569">Zero-I/O Codecs · UKEY2 · SCP · Panta · DBR · OShare · Cast</text>
+    <text x="406" y="303" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#0369A1">30 TESTS</text>
+  </g>
+
+  <!-- COLUMN 3: Linux Stack -->
+  <g transform="translate(912, 66)">
+    <rect x="0" y="0" width="256" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="16" y="26" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">Wayland / Hyprland</text>
+    <text x="16" y="46" class="mono" font-size="10" fill="#475569">wl-clipboard-rs · Native UI</text>
+    <text x="16" y="61" class="mono" font-size="9.5" fill="#64748B">Single-instance window focus</text>
+
+    <rect x="0" y="83" width="256" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="16" y="109" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">D-Bus Desktop</text>
+    <text x="16" y="129" class="mono" font-size="10" fill="#475569">SNI Tray + DBusMenu</text>
+    <text x="16" y="144" class="mono" font-size="9.5" fill="#64748B">Notifications · Smart OTP</text>
+
+    <rect x="0" y="166" width="256" height="72" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="16" y="192" class="mono" font-size="11.5" font-weight="600" fill="#0369A1">FFmpeg VA-API</text>
+    <text x="16" y="212" class="mono" font-size="10" fill="#1E293B">H.264 / H.265 HW Decode</text>
+    <text x="16" y="227" class="mono" font-size="9.5" fill="#475569">Auto SW fallback · MemoryTexture</text>
+
+    <rect x="0" y="249" width="256" height="73" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="16" y="275" class="mono" font-size="11.5" font-weight="600" fill="#0369A1">PipeWire + Opus</text>
+    <text x="16" y="295" class="mono" font-size="10" fill="#1E293B">48 kHz Stereo · 10 ms Quantum</text>
+    <text x="16" y="310" class="mono" font-size="9.5" fill="#475569">200 ms ring · &lt;= 150 ms cap</text>
+  </g>
+
+  <!-- Animated Connections -->
+  <path d="M 264 161 L 376 112" fill="none" stroke="#0284C7" stroke-opacity="0.38" stroke-width="1.5"/>
+  <circle r="3" fill="#0284C7" opacity="0">
+    <animateMotion dur="2.6s" repeatCount="indefinite" path="M 264 161 L 376 112"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="2.6s" repeatCount="indefinite"/>
+  </circle>
+
+  <path d="M 264 223 L 376 146" fill="none" stroke="#0284C7" stroke-opacity="0.38" stroke-width="1.5"/>
+  <circle r="3" fill="#0284C7" opacity="0">
+    <animateMotion dur="3.1s" begin="0.5s" repeatCount="indefinite" path="M 264 223 L 376 146"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="3.1s" begin="0.5s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="2.5" fill="#334155" opacity="0">
+    <animateMotion dur="3.5s" begin="1.4s" repeatCount="indefinite" path="M 376 146 L 264 223"/>
+    <animate attributeName="opacity" values="0;0.8;0.8;0" keyTimes="0;0.14;0.86;1" dur="3.5s" begin="1.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <path d="M 264 285 L 376 268" fill="none" stroke="#0284C7" stroke-opacity="0.48" stroke-width="1.6"/>
+  <circle r="3.2" fill="#0284C7" opacity="0">
+    <animateMotion dur="1.9s" repeatCount="indefinite" path="M 264 285 L 376 268"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="1.9s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M 376 290 L 264 302" fill="none" stroke="#64748B" stroke-opacity="0.45" stroke-width="1.3" class="dash-flow"/>
+  <circle r="2.4" fill="#334155" opacity="0">
+    <animateMotion dur="2.4s" begin="0.8s" repeatCount="indefinite" path="M 376 290 L 264 302"/>
+    <animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.14;0.86;1" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
+  </circle>
+  <text x="320" y="314" text-anchor="middle" class="mono" font-size="9" fill="#475569">UIBC / SCTP</text>
+
+  <path d="M 800 106 L 912 102" fill="none" stroke="#0284C7" stroke-opacity="0.38" stroke-width="1.5"/>
+  <circle r="2.8" fill="#0284C7" opacity="0">
+    <animateMotion dur="2.7s" repeatCount="indefinite" path="M 800 106 L 912 102"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="2.7s" repeatCount="indefinite"/>
+  </circle>
+
+  <path d="M 800 146 L 912 185" fill="none" stroke="#0284C7" stroke-opacity="0.38" stroke-width="1.5"/>
+  <circle r="2.8" fill="#0369A1" opacity="0">
+    <animateMotion dur="3.0s" begin="0.6s" repeatCount="indefinite" path="M 800 146 L 912 185"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="3.0s" begin="0.6s" repeatCount="indefinite"/>
+  </circle>
+
+  <path d="M 800 256 L 912 268" fill="none" stroke="#0284C7" stroke-opacity="0.48" stroke-width="1.6"/>
+  <circle r="3" fill="#0284C7" opacity="0">
+    <animateMotion dur="1.8s" begin="0.2s" repeatCount="indefinite" path="M 800 256 L 912 268"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="1.8s" begin="0.2s" repeatCount="indefinite"/>
+  </circle>
+
+  <path d="M 800 296 L 912 350" fill="none" stroke="#0284C7" stroke-opacity="0.48" stroke-width="1.6"/>
+  <circle r="3" fill="#0369A1" opacity="0">
+    <animateMotion dur="2.1s" begin="0.9s" repeatCount="indefinite" path="M 800 296 L 912 350"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="2.1s" begin="0.9s" repeatCount="indefinite"/>
+  </circle>
+</svg>

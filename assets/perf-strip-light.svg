@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-labelledby="perf-title-l perf-desc-l">
+  <title id="perf-title-l">oplus-ultra Verified Runtime and Architecture Telemetry</title>
+  <desc id="perf-desc-l">Five verified metrics: live daemon RSS around 17 MB, 7.7 MB daemon and 13 MB GUI stripped release binaries, PipeWire Opus audio latency capped at 150 ms, VA-API hardware decode with 500 ms PLI throttle, and 326 passing tests with 0 clippy warnings.</desc>
+  <defs>
+    <style>
+      .sans { font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .dot { animation: pulse-op 3.6s ease-in-out infinite; }
+      .d2 { animation-delay: 0.7s; }
+      .d3 { animation-delay: 1.4s; }
+      .d4 { animation-delay: 2.1s; }
+      .d5 { animation-delay: 2.8s; }
+      @keyframes pulse-op { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .dot { animation: none; opacity: 0.85; } }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="149" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+
+  <line x1="240" y1="22" x2="240" y2="128" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="480" y1="22" x2="480" y2="128" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="720" y1="22" x2="720" y2="128" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="960" y1="22" x2="960" y2="128" stroke="#E2E8F0" stroke-width="1"/>
+
+  <g transform="translate(26, 30)">
+    <circle cx="5" cy="7" r="3" fill="#0284C7" class="dot"/>
+    <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#64748B">DAEMON RSS (LIVE)</text>
+    <text x="0" y="56" class="sans" font-size="30" font-weight="700" letter-spacing="-0.8" fill="#0F172A">~17 MB</text>
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">LAN · BLE · USB · Tray</text>
+  </g>
+
+  <g transform="translate(266, 30)">
+    <circle cx="5" cy="7" r="3" fill="#0284C7" class="dot d2"/>
+    <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#64748B">RELEASE BINARIES</text>
+    <text x="0" y="56" class="sans" font-size="28" font-weight="700" letter-spacing="-0.8" fill="#0F172A">7.7 + 13 MB</text>
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">Daemon + GUI · LTO strip</text>
+  </g>
+
+  <g transform="translate(506, 30)">
+    <circle cx="5" cy="7" r="3" fill="#0369A1" class="dot d3"/>
+    <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#64748B">AUDIO QUEUE CAP</text>
+    <text x="0" y="56" class="sans" font-size="30" font-weight="700" letter-spacing="-0.8" fill="#0284C7">&lt;= 150 ms</text>
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">PipeWire Opus · 10 ms q</text>
+  </g>
+
+  <g transform="translate(746, 30)">
+    <circle cx="5" cy="7" r="3" fill="#0369A1" class="dot d4"/>
+    <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#64748B">VIDEO DECODE</text>
+    <text x="0" y="56" class="sans" font-size="28" font-weight="700" letter-spacing="-0.8" fill="#0F172A">VA-API HW</text>
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">Off-loop · 500 ms PLI</text>
+  </g>
+
+  <g transform="translate(986, 30)">
+    <circle cx="5" cy="7" r="3" fill="#0284C7" class="dot d5"/>
+    <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#64748B">QUALITY &amp; IPC</text>
+    <text x="0" y="56" class="sans" font-size="28" font-weight="700" letter-spacing="-0.8" fill="#0F172A">326 PASS</text>
+    <text x="0" y="84" class="mono" font-size="10.5" fill="#475569">0 warnings · 0600 UDS</text>
+  </g>
+</svg>
