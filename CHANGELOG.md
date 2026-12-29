@@ -2,6 +2,15 @@
 
 All notable changes to `oplus-ultra` are documented in this file.
 
+## [1.0.1] - 2026-12-29
+
+### Added
+- **System Tray Icon & Context Menu:** Native Linux `StatusNotifierItem` + `DBusMenu` (`com.canonical.dbusmenu`) tray icon for Waybar/Hyprland/KDE/GNOME with Open, Auto-Connect toggle, Check Updates, Disconnect, and Quit actions.
+
+### Fixed
+- **25-Second Daemon Restart Loop:** Detached one-shot background update check from the daemon's `JoinSet` so completing the check no longer triggers `"Server stopped unexpectedly"` and reconnection prompts.
+- **Single-Instance GUI:** Clicking the tray icon or launcher while `oplus-ultra-gui` is already open now focuses the existing window instead of spawning duplicate windows.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added
