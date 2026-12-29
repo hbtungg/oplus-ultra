@@ -116,9 +116,12 @@ async fn main() -> Result<(), Error> {
         Ok(())
     });
     let upd_state = state.clone();
-    servers.spawn(async move {
+    tokio::spawn(async move {
         oplus_ultra_daemon::updater::run_background_update_check(upd_state).await;
-        Ok(())
+    });
+    let tray_state = state.clone();
+    tokio::spawn(async move {
+        oplus_ultra_daemon::tray::run_tray(tray_state).await;
     });
     servers.spawn(async move {
         ClipboardSync::new(state).run().await;

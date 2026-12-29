@@ -12,6 +12,7 @@ pub mod probe;
 pub mod reverse;
 pub mod scp;
 pub mod state;
+pub mod tray;
 pub mod updater;
 pub mod usb_tunnel;
 
@@ -134,9 +135,8 @@ pub async fn start_daemon_service(
             Ok(())
         });
         let upd_state = state.clone();
-        servers.spawn(async move {
+        tokio::spawn(async move {
             updater::run_background_update_check(upd_state).await;
-            Ok(())
         });
         servers.spawn(async move {
             clipboard::ClipboardSync::new(state).run().await;
