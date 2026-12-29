@@ -167,6 +167,16 @@ struct PendingApproval {
 }
 
 fn build_ui(app: &adw::Application) {
+    // Single-instance guard: clicking the tray icon or app launcher while already
+    // open focuses the existing window instead of spawning duplicate windows.
+    if let Some(win) = app
+        .active_window()
+        .or_else(|| app.windows().into_iter().next())
+    {
+        win.present();
+        return;
+    }
+
     let (cmd_tx, cmd_rx) = std_mpsc::channel::<AppCmd>();
     let (evt_tx, evt_rx) = std_mpsc::channel::<AppEvt>();
 

@@ -1,23 +1,36 @@
-//! Native Linux StatusNotifierItem (SNI) system tray icon for Waybar / Hyprland / KDE / GNOME.
+//! Native Linux StatusNotifierItem (SNI) + DBusMenu (`com.canonical.dbusmenu`)
+//! system tray icon for Waybar / Hyprland / KDE / GNOME.
 //!
-//! Uses `zbus` (already in daemon dependencies) to export `/StatusNotifierItem` and
-//! register with `org.kde.StatusNotifierWatcher`. Left-clicking (`Activate`) launches
-//! or focuses `oplus-ultra-gui`.
+//! - Left-click (`Activate`): launches or focuses the single-instance `oplus-ultra-gui`.
+//! - Right-click (`Menu` at `/MenuBar`): opens a native context menu with Open,
+//!   Auto-Connect toggle, Check Updates, Disconnect device, and Quit.
 
 #[cfg(target_os = "linux")]
 mod imp {
+    use std::collections::HashMap;
     use std::path::PathBuf;
     use std::sync::{Arc, RwLock};
 
     use tracing::{debug, info, warn};
     use zbus::interface;
+    use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
     use crate::state::AppState;
 
     const APP_ICON_NAME: &str = "io.github.hbtungg.OplusUltra";
+    const MENU_PATH: &str = "/MenuBar";
+
+    const ID_OPEN: i32 = 1;
+    const ID_SEP1: i32 = 2;
+    const ID_AUTO_CONNECT: i32 = 3;
+    const ID_CHECK_UPDATE: i32 = 4;
+    const ID_SEP2: i32 = 5;
+    const ID_DISCONNECT: i32 = 6;
+    const ID_QUIT: i32 = 7;
 
     type TrayIconPixmap = (i32, i32, Vec<u8>);
     type TrayToolTip = (String, Vec<TrayIconPixmap>, String, String);
+    type MenuItemTuple = (i32, HashMap<String, OwnedVariant>, Vec<OwnedVariant>);
 
     struct TrayItem {
         tooltip_body: Arc<RwLock<String>>,
@@ -67,6 +80,11 @@ mod imp {
         }
 
         #[zbus(property)]
+        fn menu(&self) -> OwnedObjectPath {
+            OwnedObjectPath::try_from(MENU_PATH).expect("valid static dbus object path")
+        }
+
+        #[zbus(property)]
         fn tool_tip(&self) -> TrayToolTip {
             let body = self
                 .tooltip_body
@@ -94,6 +112,185 @@ mod imp {
         }
 
         fn scroll(&self, _delta: i32, _orientation: &str) {}
+    }
+
+    struct TrayMenu {
+        state: AppState,
+    }
+
+    fn prop_str(val: &str) -> OwnedVariant {
+        OwnedVariant::try_from(Variant::from(val)).expect("string value")
+    }
+
+    fn prop_bool(val: bool) -> OwnedVariant {
+        OwnedVariant::from(val)
+    }
+
+    fn prop_i32(val: i32) -> OwnedVariant {
+        OwnedVariant::from(val)
+    }
+
+    fn make_item(id: i32, props: HashMap<String, OwnedVariant>) -> OwnedVariant {
+        let tuple: MenuItemTuple = (id, props, Vec::new());
+        OwnedVariant::try_from(Variant::from(tuple)).expect("menu item tuple")
+    }
+
+    impl TrayMenu {
+        async fn build_children(&self) -> Vec<OwnedVariant> {
+            let auto_connect = self.state.is_auto_connect_enabled();
+            let connected_name = {
+                let devs = self.state.devices.read().await;
+                devs.values()
+                    .find(|d| d.is_connected)
+                    .map(|d| d.device_name.clone())
+            };
+
+            let mut open_props = HashMap::new();
+            open_props.insert("label".into(), prop_str("Mở Oplus Ultra"));
+            open_props.insert("enabled".into(), prop_bool(true));
+            open_props.insert("visible".into(), prop_bool(true));
+
+            let mut sep1 = HashMap::new();
+            sep1.insert("type".into(), prop_str("separator"));
+
+            let mut ac_props = HashMap::new();
+            ac_props.insert("label".into(), prop_str("Tự động kết nối"));
+            ac_props.insert("toggle-type".into(), prop_str("checkmark"));
+            ac_props.insert(
+                "toggle-state".into(),
+                prop_i32(if auto_connect { 1 } else { 0 }),
+            );
+            ac_props.insert("enabled".into(), prop_bool(true));
+            ac_props.insert("visible".into(), prop_bool(true));
+
+            let mut upd_props = HashMap::new();
+            upd_props.insert("label".into(), prop_str("Kiểm tra cập nhật"));
+            upd_props.insert("enabled".into(), prop_bool(true));
+            upd_props.insert("visible".into(), prop_bool(true));
+
+            let mut sep2 = HashMap::new();
+            sep2.insert("type".into(), prop_str("separator"));
+
+            let mut disc_props = HashMap::new();
+            let disc_label = match &connected_name {
+                Some(name) if !name.is_empty() => format!("Ngắt kết nối ({name})"),
+                Some(_) => "Ngắt kết nối thiết bị".to_string(),
+                None => "Chưa kết nối thiết bị".to_string(),
+            };
+            disc_props.insert("label".into(), prop_str(&disc_label));
+            disc_props.insert("enabled".into(), prop_bool(connected_name.is_some()));
+            disc_props.insert("visible".into(), prop_bool(true));
+
+            let mut quit_props = HashMap::new();
+            quit_props.insert("label".into(), prop_str("Thoát dịch vụ Oplus Ultra"));
+            quit_props.insert("enabled".into(), prop_bool(true));
+            quit_props.insert("visible".into(), prop_bool(true));
+
+            vec![
+                make_item(ID_OPEN, open_props),
+                make_item(ID_SEP1, sep1),
+                make_item(ID_AUTO_CONNECT, ac_props),
+                make_item(ID_CHECK_UPDATE, upd_props),
+                make_item(ID_SEP2, sep2),
+                make_item(ID_DISCONNECT, disc_props),
+                make_item(ID_QUIT, quit_props),
+            ]
+        }
+    }
+
+    #[interface(name = "com.canonical.dbusmenu")]
+    impl TrayMenu {
+        #[zbus(property)]
+        fn version(&self) -> u32 {
+            3
+        }
+
+        #[zbus(property)]
+        fn text_direction(&self) -> &str {
+            "ltr"
+        }
+
+        #[zbus(property)]
+        fn status(&self) -> &str {
+            "normal"
+        }
+
+        #[zbus(property)]
+        fn icon_theme_path(&self) -> Vec<String> {
+            let p = local_icon_theme_dir();
+            if p.is_empty() { Vec::new() } else { vec![p] }
+        }
+
+        async fn get_layout(
+            &self,
+            parent_id: i32,
+            _recursion_depth: i32,
+            _property_names: Vec<String>,
+        ) -> (u32, MenuItemTuple) {
+            let mut root_props = HashMap::new();
+            root_props.insert("children-display".into(), prop_str("submenu"));
+            if parent_id == 0 {
+                let children = self.build_children().await;
+                (1, (0, root_props, children))
+            } else {
+                (1, (parent_id, HashMap::new(), Vec::new()))
+            }
+        }
+
+        async fn get_group_properties(
+            &self,
+            _ids: Vec<i32>,
+            _property_names: Vec<String>,
+        ) -> Vec<(i32, HashMap<String, OwnedVariant>)> {
+            Vec::new()
+        }
+
+        async fn get_property(&self, _id: i32, _name: String) -> OwnedVariant {
+            prop_str("")
+        }
+
+        async fn event(&self, id: i32, event_id: String, _data: OwnedVariant, _timestamp: u32) {
+            if event_id != "clicked" {
+                return;
+            }
+            match id {
+                ID_OPEN => launch_gui(),
+                ID_AUTO_CONNECT => {
+                    let next = !self.state.is_auto_connect_enabled();
+                    self.state.set_auto_connect_enabled(next).await;
+                    info!("tray: toggled auto_connect -> {next}");
+                }
+                ID_CHECK_UPDATE => {
+                    let st = self.state.clone();
+                    tokio::spawn(async move {
+                        let _ = crate::updater::check_for_updates(&st, false).await;
+                    });
+                }
+                ID_DISCONNECT => {
+                    let active_id = {
+                        let devs = self.state.devices.read().await;
+                        devs.values()
+                            .find(|d| d.is_connected)
+                            .map(|d| d.device_id.clone())
+                    };
+                    if let Some(dev_id) = active_id {
+                        self.state.request_disconnect(&dev_id).await;
+                        info!("tray: disconnected {dev_id}");
+                    }
+                }
+                ID_QUIT => {
+                    info!("tray: quit requested, stopping oplus-ultra.service");
+                    let _ = std::process::Command::new("systemctl")
+                        .args(["--user", "stop", "oplus-ultra.service"])
+                        .spawn();
+                }
+                _ => {}
+            }
+        }
+
+        async fn about_to_show(&self, _id: i32) -> bool {
+            true
+        }
     }
 
     fn resolve_gui_binary() -> PathBuf {
@@ -143,6 +340,9 @@ mod imp {
             tooltip_body: Arc::clone(&tooltip_body),
             icon_theme_path: local_icon_theme_dir(),
         };
+        let menu = TrayMenu {
+            state: state.clone(),
+        };
 
         let conn = match zbus::Connection::session().await {
             Ok(c) => c,
@@ -161,6 +361,9 @@ mod imp {
             debug!("tray: could not export /StatusNotifierItem: {err}");
             return;
         }
+        if let Err(err) = conn.object_server().at(MENU_PATH, menu).await {
+            debug!("tray: could not export {MENU_PATH}: {err}");
+        }
 
         // Register with StatusNotifierWatcher (retry a few times in case Waybar starts slightly later).
         for attempt in 0..5 {
@@ -175,7 +378,7 @@ mod imp {
                 .await
             {
                 Ok(_) => {
-                    info!("tray: registered StatusNotifierItem ({service_name})");
+                    info!("tray: registered StatusNotifierItem ({service_name}) with DBusMenu");
                     break;
                 }
                 Err(err) => {
