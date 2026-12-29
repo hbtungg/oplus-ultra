@@ -313,12 +313,23 @@ mod imp {
 
     fn launch_gui() {
         let bin = resolve_gui_binary();
-        match std::process::Command::new(&bin)
+        // Launch inside its own transient systemd user scope so restarting
+        // `oplus-ultra.service` (e.g. during self-update) does not SIGTERM the GUI.
+        let launched = std::process::Command::new("systemd-run")
+            .args(["--user", "--scope", "--quiet", "--"])
+            .arg(&bin)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-        {
+            .or_else(|_| {
+                std::process::Command::new(&bin)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+            });
+        match launched {
             Ok(_) => info!("tray: launched {}", bin.display()),
             Err(err) => warn!("tray: failed to launch {}: {err}", bin.display()),
         }

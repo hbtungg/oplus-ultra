@@ -725,6 +725,33 @@ pub async fn apply_update(state: AppState) -> UpdateStatus {
         }
     }
 
+    // Pre-flight check: verify the extracted daemon binary executes cleanly on this machine
+    // before replacing the running binary.
+    if let Some(new_daemon) = find_file_recursive(&extract_dir, "oplus-ultra-daemon") {
+        #[cfg(unix)]
+        let _ = fs::set_permissions(&new_daemon, fs::Permissions::from_mode(0o755));
+        match Command::new(&new_daemon).arg("--version").output().await {
+            Ok(out) if out.status.success() => {}
+            Ok(out) => {
+                let _ = fs::remove_dir_all(&staging_root);
+                status.state = "error".to_string();
+                status.message = Some(format!(
+                    "Downloaded binary failed compatibility check: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+                state.set_update_status(status.clone()).await;
+                return status;
+            }
+            Err(err) => {
+                let _ = fs::remove_dir_all(&staging_root);
+                status.state = "error".to_string();
+                status.message = Some(format!("Downloaded binary could not be executed: {err}"));
+                state.set_update_status(status.clone()).await;
+                return status;
+            }
+        }
+    }
+
     let target_dir = exe_path.parent().unwrap_or_else(|| Path::new("."));
     let replaced = match atomic_replace_binaries(&extract_dir, target_dir) {
         Ok(r) => r,
@@ -743,23 +770,29 @@ pub async fn apply_update(state: AppState) -> UpdateStatus {
     status.message = Some("Update installed! Restarting oplus-ultra service...".to_string());
     state.set_update_status(status.clone()).await;
 
-    // Restart systemd user service slightly after returning so the IPC reply reaches the client.
+    // Restart systemd user service with `--no-block` so `systemctl` exits 0 immediately
+    // after queueing the restart job instead of getting SIGTERM'd inside our own cgroup
+    // and triggering a false rollback.
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(600)).await;
         let restart = Command::new("systemctl")
-            .args(["--user", "restart", "oplus-ultra.service"])
+            .args(["--user", "restart", "--no-block", "oplus-ultra.service"])
             .output()
             .await;
         match restart {
             Ok(out) if out.status.success() => {
-                info!("updater: triggered systemctl --user restart oplus-ultra.service");
+                info!("updater: queued systemctl --user restart --no-block oplus-ultra.service");
             }
             Ok(out) => {
-                warn!(
-                    "updater: systemd restart failed ({}); rolling back binaries",
-                    String::from_utf8_lossy(&out.stderr).trim()
-                );
-                rollback_binaries(&replaced);
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                // If systemctl itself was killed by SIGTERM (exit code None), systemd is already restarting us.
+                if out.status.code().is_some() {
+                    warn!(
+                        "updater: systemd restart failed ({}); rolling back binaries",
+                        stderr.trim()
+                    );
+                    rollback_binaries(&replaced);
+                }
             }
             Err(err) => {
                 warn!("updater: systemctl unavailable ({err}); restart daemon manually to use new binary");
