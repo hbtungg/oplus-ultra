@@ -15,10 +15,6 @@
 
 [Features](#-features) • [Performance](#-built-for-speed--efficiency) • [Installation](#-installation) • [Hyprland Setup](#-hyprland-liquid-glass-rules) • [CLI (`--ctl`)](#-cli-control---ctl) • [Architecture](#-architecture) • [Security](#-security--clean-room-guarantee)
 
-<br/>
-
-<img src="assets/screenshots/dashboard.png" alt="Oplus Ultra GTK4 Liquid Glass Dashboard on Hyprland Wayland" width="840" />
-
 </div>
 
 ---
