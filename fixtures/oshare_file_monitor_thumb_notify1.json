@@ -1,0 +1,12 @@
+{
+  "api": "file.monitor",
+  "statusCode": 200,
+  "result": {
+    "code": 200,
+    "notify": 1,
+    "file": {
+      "filePath": "/storage/emulated/0/DCIM/Camera/IMG_20261228_160501.jpg",
+      "thumbnailData": [82, 73, 70, 70, 20, 0, 0, 0, 87, 69, 66, 80, -1, -40, 127, -128]
+    }
+  }
+}

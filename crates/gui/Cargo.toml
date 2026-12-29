@@ -1,0 +1,43 @@
+[package]
+name = "oplus-ultra-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Native GTK4 + Libadwaita Liquid Glass GUI client for oplus-ultra"
+
+[[bin]]
+name = "oplus-ultra-gui"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+base64 = "0.23"
+gtk4 = { version = "0.9", features = ["v4_14"] }
+image = { version = "0.25", default-features = false, features = ["webp", "jpeg", "png", "gif", "bmp"] }
+libadwaita = { version = "0.7", features = ["v1_5"] }
+libc = "0.2"
+oplus-ultra-daemon = { path = "../daemon" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+smallvec = "2"
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+tempfile = "3"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "time",
+    "sync",
+    "net",
+    "process",
+    "io-util",
+    "macros",
+] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "ansi"] }
+uuid = { version = "1.10", features = ["v4"] }
+wl-clipboard-rs = "0.9.5"
+
+[build-dependencies]
+cc = "1"
+pkg-config = "0.3"

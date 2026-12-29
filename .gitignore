@@ -1,0 +1,44 @@
+# Rust build artifacts
+/target/
+**/target/
+Cargo.lock
+
+# Clean-room & packaging artifacts (never commit)
+*.dmg
+*.apk
+*.dylib
+*.so
+*.bin
+*.pkg.tar.*
+*.tar.gz
+*.zst
+SHA256SUMS
+_extracted/
+/pkg/
+/src/
+
+# Local runtime / secrets / certs / user config
+*.pem
+*.crt
+*.key
+*.p12
+*.log
+*.bak
+*.dump
+*.pcap
+*.pcapng
+identity.json
+oshare_mtls.json
+settings.json
+known-devices.json
+ksc.bin
+.env
+.env.*
+
+# Editor & OS noise
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store

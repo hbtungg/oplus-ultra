@@ -1,0 +1,16 @@
+{
+  "api": "file.info.search",
+  "sessionId": "550e8400-e29b-41d4-a716-446655440000",
+  "statusCode": 200,
+  "result": {
+    "code": 200,
+    "data": [
+      {
+        "fileName": "notes_2026",
+        "filePath": "/storage/emulated/0/Documents/notes_2026.md",
+        "fileSize": 4096,
+        "lastModifyDate": 1798448712345
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "dbs_msg_topic": {
+    "dbs_topic_name": "Oplus_MacConnect",
+    "dbs_topic_tag": 0
+  },
+  "dbs_msg_type": "msg_normal_topic_data",
+  "dbs_msg_encrypt": 0,
+  "dbs_msg_payload": "{\"key\":\"clipboard_data\",\"version\":\"1000\",\"data\":{\"text\":{\"content\":\"Hello from OPPO Find X8!\"}}}"
+}

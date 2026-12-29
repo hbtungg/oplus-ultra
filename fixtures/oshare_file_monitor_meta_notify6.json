@@ -1,0 +1,16 @@
+{
+  "api": "file.monitor",
+  "statusCode": 200,
+  "result": {
+    "code": 200,
+    "notify": 6,
+    "file": {
+      "fileName": "IMG_20261228_160501",
+      "fileFormat": "jpg",
+      "filePath": "/storage/emulated/0/DCIM/Camera/IMG_20261228_160501.jpg",
+      "fileSize": 3482910,
+      "lastModifyDate": 1798448701000,
+      "fileType": "image"
+    }
+  }
+}

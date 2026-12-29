@@ -1,0 +1,14 @@
+[Unit]
+Description=Oplus Ultra background daemon (ColorOS / OxygenOS Linux integration)
+After=graphical-session.target network-online.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/oplus-ultra-daemon
+Restart=on-failure
+RestartSec=3
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=graphical-session.target

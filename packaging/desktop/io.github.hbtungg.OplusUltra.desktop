@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Oplus Ultra
+Comment=Native Linux integration for OPPO / OnePlus ColorOS devices
+Exec=oplus-ultra-gui
+Icon=io.github.hbtungg.OplusUltra
+Terminal=false
+Categories=Utility;Network;GTK;
+StartupNotify=true
+StartupWMClass=io.github.hbtungg.OplusUltra

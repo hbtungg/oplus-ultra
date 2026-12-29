@@ -1,0 +1,21 @@
+[package]
+name = "oplus-core-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Pure, zero-I/O protocol framing, state models, and parsers for oplus-ultra"
+
+[dependencies]
+aes-gcm.workspace = true
+base64.workspace = true
+flate2.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+p256.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true

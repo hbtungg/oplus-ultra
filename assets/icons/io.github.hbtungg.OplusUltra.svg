@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#192131"/>
+      <stop offset="55%" stop-color="#111622"/>
+      <stop offset="100%" stop-color="#0b0f18"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#00c6ff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#19e286" stop-opacity="0.26"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="46%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#19e286" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#00c6ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#00c6ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#16d67a"/>
+      <stop offset="52%" stop-color="#14e0a8"/>
+      <stop offset="100%" stop-color="#00c4ff"/>
+    </linearGradient>
+    <linearGradient id="plus" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d6f7ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle obsidian base -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="url(#rim)" stroke-width="5"/>
+
+  <!-- Soft emerald-cyan ambient glow -->
+  <circle cx="242" cy="270" r="190" fill="url(#glow)"/>
+
+  <!-- Precision "O" continuity ring (open arc where the "+" spark meets it) -->
+  <path d="M 358 262 A 120 120 0 1 1 250 148"
+        fill="none"
+        stroke="url(#ring)"
+        stroke-width="40"
+        stroke-linecap="round"/>
+
+  <!-- Inner subtle bridge arc -->
+  <path d="M 294 270 A 56 56 0 1 1 244 214"
+        fill="none"
+        stroke="#19e286"
+        stroke-opacity="0.28"
+        stroke-width="10"
+        stroke-linecap="round"/>
+
+  <!-- Radiant "+" (O+ Ultra) emblem -->
+  <g fill="url(#plus)">
+    <rect x="336" y="104" width="32" height="116" rx="16"/>
+    <rect x="294" y="146" width="116" height="32" rx="16"/>
+  </g>
+</svg>
