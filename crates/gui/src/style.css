@@ -1,106 +1,91 @@
-/* Clean, high-contrast dark theme for GTK4 + Libadwaita on Wayland / Hyprland */
-
-window.background {
-    background-color: #161922;
-    font-family: "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
-    color: #f3f5fa;
-}
+/* Native GTK4 + Libadwaita styles for Oplus Ultra (Dark & Light adaptive) */
 
 window.cast-window {
     background-color: #000000;
 }
 
-headerbar {
-    background-color: #1b202b;
-    box-shadow: inset 0 -1px rgba(255, 255, 255, 0.09);
+.numeric {
+    font-variant-numeric: tabular-nums;
 }
 
-.glass-card {
-    background-color: #1f2430;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+.dim-label {
+    opacity: 0.80;
+}
+
+.surface-card {
+    background-color: @card_bg_color;
+    border: 1px solid alpha(currentColor, 0.10);
+    border-radius: 12px;
+    padding: 16px;
 }
 
 .device-hero {
-    background: linear-gradient(135deg, #212838 0%, #1a1f2c 100%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 18px;
-    padding: 20px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    background-color: @card_bg_color;
+    border: 1px solid alpha(currentColor, 0.12);
+    border-radius: 12px;
+    padding: 16px 20px;
 }
 
 .device-avatar {
-    min-width: 56px;
-    min-height: 56px;
-    border-radius: 16px;
-    background-color: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: rgba(235, 240, 255, 0.72);
+    min-width: 52px;
+    min-height: 52px;
+    border-radius: 12px;
+    background-color: alpha(currentColor, 0.08);
+    border: 1px solid alpha(currentColor, 0.10);
+    color: alpha(currentColor, 0.78);
 }
 
 .device-avatar-online {
-    background: linear-gradient(135deg, rgba(53, 132, 228, 0.32), rgba(46, 194, 126, 0.26));
-    border-color: rgba(109, 240, 159, 0.42);
-    color: #ffffff;
+    background-color: alpha(@accent_bg_color, 0.18);
+    border-color: alpha(@accent_bg_color, 0.40);
+    color: @accent_color;
 }
 
 .meta-pill {
-    background-color: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: alpha(currentColor, 0.08);
+    border: 1px solid alpha(currentColor, 0.10);
     border-radius: 999px;
-    padding: 3px 10px;
+    padding: 2px 10px;
     font-size: 12px;
     font-weight: 500;
-    color: rgba(235, 240, 255, 0.88);
 }
 
 .quick-tile {
-    background-color: #1f2430;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
-    padding: 14px 12px;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(currentColor, 0.10);
+    border-radius: 12px;
+    padding: 12px 14px;
+    transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .quick-tile:hover {
-    background-color: #262d3d;
-    border-color: rgba(98, 160, 234, 0.55);
+    background-color: alpha(currentColor, 0.07);
+    border-color: alpha(@accent_bg_color, 0.48);
+}
+
+.quick-tile:active {
+    background-color: alpha(currentColor, 0.12);
+}
+
+.quick-tile:focus-visible {
+    outline: 2px solid @accent_bg_color;
+    outline-offset: 2px;
+}
+
+.quick-tile:disabled {
+    opacity: 0.45;
 }
 
 .device-row-icon {
     min-width: 36px;
     min-height: 36px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.07);
-}
-
-list.boxed-list {
-    background-color: #1f2430;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    border-radius: 14px;
-}
-
-list.boxed-list > row {
-    background-color: transparent;
-    transition: background-color 140ms ease;
-}
-
-list.boxed-list > row:hover {
-    background-color: rgba(255, 255, 255, 0.06);
-}
-
-popover.menu > contents {
-    background-color: #202532;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+    border-radius: 8px;
+    background-color: alpha(currentColor, 0.08);
 }
 
 .sidebar-pane {
-    background-color: #11141c;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: alpha(@window_bg_color, 0.92);
+    border-right: 1px solid alpha(currentColor, 0.09);
 }
 
 .navigation-sidebar {
@@ -108,104 +93,110 @@ popover.menu > contents {
 }
 
 .navigation-sidebar > row {
-    border-radius: 10px;
+    border-radius: 8px;
     margin: 2px 8px;
     padding: 8px 10px;
     transition: background-color 120ms ease;
 }
 
 .navigation-sidebar > row:hover {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: alpha(currentColor, 0.07);
 }
 
 .navigation-sidebar > row:selected {
-    background-color: rgba(53, 132, 228, 0.24);
-    color: #ffffff;
+    background-color: alpha(@accent_bg_color, 0.22);
+    color: @window_fg_color;
 }
 
-.glass-dropzone {
-    background-color: rgba(98, 160, 234, 0.08);
-    border: 2px dashed rgba(140, 190, 255, 0.36);
-    border-radius: 16px;
-    padding: 28px 20px;
-    transition: background-color 140ms ease, border-color 140ms ease;
+.dropzone {
+    background-color: alpha(@accent_bg_color, 0.06);
+    border: 1.5px dashed alpha(@accent_bg_color, 0.42);
+    border-radius: 12px;
+    padding: 24px 20px;
+    transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.glass-dropzone.dropzone-active {
-    background-color: rgba(53, 132, 228, 0.22);
-    border-color: #62a0ea;
+.dropzone.dropzone-active {
+    background-color: alpha(@accent_bg_color, 0.16);
+    border-color: @accent_bg_color;
+}
+
+.status-dot {
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+}
+
+.status-dot-online {
+    background-color: @success_color;
+}
+
+.status-dot-offline {
+    background-color: alpha(currentColor, 0.42);
 }
 
 .status-pill {
     border-radius: 999px;
-    padding: 4px 12px;
-    font-weight: 700;
+    padding: 3px 10px;
+    font-weight: 600;
     font-size: 12px;
-    letter-spacing: 0.2px;
 }
 
 .status-ready {
-    background-color: rgba(46, 194, 126, 0.24);
-    color: #6df09f;
-    border: 1px solid rgba(109, 240, 159, 0.38);
-}
-
-.status-busy {
-    background-color: rgba(246, 211, 45, 0.22);
-    color: #fce97b;
-    border: 1px solid rgba(252, 233, 123, 0.38);
+    background-color: alpha(@success_color, 0.18);
+    color: @success_color;
+    border: 1px solid alpha(@success_color, 0.36);
 }
 
 .status-offline {
-    background-color: rgba(255, 255, 255, 0.10);
-    color: rgba(235, 240, 255, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.brand-badge {
-    background: linear-gradient(135deg, rgba(25, 226, 134, 0.24), rgba(0, 198, 255, 0.24));
-    border: 1px solid rgba(25, 226, 134, 0.42);
-    color: #7df7c0;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
+    background-color: alpha(currentColor, 0.08);
+    color: alpha(currentColor, 0.80);
+    border: 1px solid alpha(currentColor, 0.14);
 }
 
 .sidebar-connected {
-    color: #57e389;
+    color: @success_color;
     font-weight: 600;
 }
 
 .seg-bar {
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(currentColor, 0.10);
+    border-radius: 8px;
     padding: 3px;
 }
 
 .seg-btn {
     background: transparent;
     border: none;
-    border-radius: 7px;
+    border-radius: 6px;
     padding: 5px 11px;
     min-height: 0;
     min-width: 0;
     font-size: 13px;
     font-weight: 500;
-    color: rgba(235, 240, 255, 0.76);
+    color: alpha(currentColor, 0.80);
     box-shadow: none;
+    transition: background-color 120ms ease, color 120ms ease;
 }
 
 .seg-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+    background-color: alpha(currentColor, 0.08);
+    color: @window_fg_color;
+}
+
+.seg-btn:active {
+    background-color: alpha(currentColor, 0.14);
+}
+
+.seg-btn:focus-visible {
+    outline: 2px solid @accent_bg_color;
+    outline-offset: 1px;
 }
 
 .seg-btn.seg-active {
-    background-color: rgba(53, 132, 228, 0.88);
-    color: #ffffff;
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
     font-weight: 600;
 }
 
@@ -214,48 +205,56 @@ popover.menu > contents {
 }
 
 .gallery-thumb {
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(currentColor, 0.12);
     border-radius: 10px;
-    transition: border-color 140ms ease, box-shadow 140ms ease;
+    transition: border-color 120ms ease;
 }
 
 .gallery-thumb:hover {
-    border-color: rgba(140, 190, 255, 0.65);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    border-color: alpha(@accent_bg_color, 0.72);
 }
 
 .gallery-placeholder {
-    color: rgba(226, 232, 248, 0.36);
+    color: alpha(currentColor, 0.42);
 }
 
 .gallery-dl-btn {
     min-width: 26px;
     min-height: 26px;
     padding: 0;
-    border-radius: 7px;
-    background-color: rgba(0, 0, 0, 0.56);
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.62);
     color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.20);
 }
 
 .gallery-dl-btn:hover {
-    background-color: rgba(0, 0, 0, 0.82);
+    background-color: rgba(0, 0, 0, 0.84);
+}
+
+.gallery-dl-btn:active {
+    background-color: rgba(0, 0, 0, 0.94);
+}
+
+.gallery-dl-btn:focus-visible {
+    outline: 2px solid @accent_bg_color;
+    outline-offset: 1px;
 }
 
 .gallery-check > check {
-    background-color: rgba(0, 0, 0, 0.52);
-    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    background-color: rgba(0, 0, 0, 0.56);
+    border: 1.5px solid rgba(255, 255, 255, 0.82);
     border-radius: 6px;
 }
 
 .gallery-check > check:checked {
-    background-color: #3584e4;
-    border-color: #3584e4;
+    background-color: @accent_bg_color;
+    border-color: @accent_bg_color;
 }
 
 .video-badge {
-    background-color: rgba(0, 0, 0, 0.72);
+    background-color: rgba(0, 0, 0, 0.76);
     color: #ffffff;
     border-radius: 5px;
     padding: 2px 6px;
@@ -274,13 +273,9 @@ popover.menu > contents {
     font-weight: 600;
 }
 
-.new-on-phone-card {
-    background-color: rgba(53, 132, 228, 0.18);
-    border: 1px solid rgba(140, 190, 255, 0.42);
-    border-radius: 16px;
-    padding: 12px 14px;
-}
-
-.dim-label {
-    color: rgba(226, 232, 248, 0.72);
+.info-banner {
+    background-color: alpha(@accent_bg_color, 0.14);
+    border: 1px solid alpha(@accent_bg_color, 0.36);
+    border-radius: 12px;
+    padding: 10px 14px;
 }

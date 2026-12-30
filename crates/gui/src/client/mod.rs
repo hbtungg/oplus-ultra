@@ -25,6 +25,15 @@ impl FileSendError {
     }
 }
 
+impl std::fmt::Display for FileSendError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let error = match self {
+            Self::NotSubmitted(err) | Self::Rejected(err) | Self::Unconfirmed(err) => err,
+        };
+        f.write_str(&diagnostic::render(error, Locale::Vietnamese))
+    }
+}
+
 #[derive(Debug)]
 pub struct CastRequestRejected(pub Option<String>);
 

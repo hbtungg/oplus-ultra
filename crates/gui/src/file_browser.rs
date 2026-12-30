@@ -1,6 +1,6 @@
 //! Full-featured GTK4 + Libadwaita Photo Gallery & File Transfer Browser backed by
 //! `oplus_ultra_daemon`'s proven `file_share` engine:
-//! - Square-tile Photo Gallery Grid (`144×144px`) + List view toggle
+//! - Square-tile Photo Gallery Grid (`160×160px`) + List view toggle
 //! - Multi-select checkboxes + Batch Download toolbar
 //! - Categories: Album, Ảnh, Video, Âm thanh, Tài liệu, APK, Bộ nhớ + Search bar
 //! - Single-click open (Live-Edit auto-sync / xdg-open), right-click `GtkPopoverMenu`
@@ -128,6 +128,7 @@ pub struct FileBrowserView {
     grid_box: gtk::FlowBox,
     list_box: gtk::ListBox,
     shared_popover: gtk::PopoverMenu,
+    copy_action: gio::SimpleAction,
     context_item: Rc<RefCell<Option<RemoteFileItem>>>,
     is_grid: Rc<RefCell<bool>>,
     is_album_list: Rc<RefCell<bool>>,
@@ -322,7 +323,7 @@ impl FileBrowserView {
             .xalign(0.0)
             .hexpand(true)
             .ellipsize(gtk::pango::EllipsizeMode::Middle)
-            .css_classes(["heading"])
+            .css_classes(["heading", "numeric"])
             .build();
         let search_entry = gtk::SearchEntry::builder()
             .placeholder_text("Tìm tệp...")
@@ -377,13 +378,13 @@ impl FileBrowserView {
 
         // 3. Multi-select Batch Download toolbar (auto-shows when >=1 item is checked).
         let selection_bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        selection_bar.add_css_class("new-on-phone-card");
+        selection_bar.add_css_class("info-banner");
         selection_bar.set_visible(false);
         let selection_label = gtk::Label::builder()
             .label("Đã chọn 0 tệp")
             .xalign(0.0)
             .hexpand(true)
-            .css_classes(["heading"])
+            .css_classes(["heading", "numeric"])
             .build();
         let btn_clear_sel = gtk::Button::builder()
             .label("Bỏ chọn")
@@ -466,18 +467,46 @@ impl FileBrowserView {
         }
         root.append(&load_more_btn);
 
-        // Drag & Drop files/folders directly onto the entire File Browser tab!
-        let drop_target = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
+        // Drag & Drop files/folders directly onto the entire File Browser tab.
+        let drop_target = gtk::DropTarget::builder()
+            .actions(gdk::DragAction::COPY)
+            .build();
+        drop_target.set_types(&[
+            gdk::FileList::static_type(),
+            gio::File::static_type(),
+            String::static_type(),
+        ]);
         {
             let tx = cmd_tx.clone();
             drop_target.connect_drop(move |_, value, _, _| {
+                let mut paths = Vec::new();
                 if let Ok(list) = value.get::<gdk::FileList>() {
-                    let paths: Vec<PathBuf> =
-                        list.files().into_iter().filter_map(|f| f.path()).collect();
-                    if !paths.is_empty() {
-                        let _ = tx.send(BrowserCommand::UploadPaths { paths });
-                        return true;
+                    paths.extend(list.files().into_iter().filter_map(|f| f.path()));
+                } else if let Ok(file) = value.get::<gio::File>() {
+                    if let Some(p) = file.path() {
+                        paths.push(p);
                     }
+                } else if let Ok(text) = value.get::<String>() {
+                    for line in text.lines() {
+                        let trimmed = line.trim();
+                        if trimmed.is_empty() || trimmed.starts_with('#') {
+                            continue;
+                        }
+                        if trimmed.starts_with("file://") {
+                            if let Some(p) = gio::File::for_uri(trimmed).path() {
+                                paths.push(p);
+                            }
+                        } else {
+                            let p = PathBuf::from(trimmed);
+                            if p.exists() {
+                                paths.push(p);
+                            }
+                        }
+                    }
+                }
+                if !paths.is_empty() {
+                    let _ = tx.send(BrowserCommand::UploadPaths { paths });
+                    return true;
                 }
                 false
             });
@@ -486,7 +515,7 @@ impl FileBrowserView {
 
         // Single shared right-click GtkPopoverMenu.
         let shared_menu = gio::Menu::new();
-        shared_menu.append(Some("Mở & Tự động đồng bộ (Live-Edit)"), Some("fb.open"));
+        shared_menu.append(Some("Mở tệp (tự đồng bộ khi sửa)"), Some("fb.open"));
         shared_menu.append(Some("Sao chép ảnh vào Clipboard"), Some("fb.copy"));
         shared_menu.append(Some("Tải về máy"), Some("fb.download"));
 
@@ -506,12 +535,12 @@ impl FileBrowserView {
             });
             shared_group.add_action(&act);
         }
+        let copy_action = gio::SimpleAction::new("copy", None);
         {
-            let act = gio::SimpleAction::new("copy", None);
             let tx = cmd_tx.clone();
             let dev = Rc::clone(&active_device_id);
             let ci = Rc::clone(&context_item);
-            act.connect_activate(move |_, _| {
+            copy_action.connect_activate(move |_, _| {
                 if let (Some(did), Some(item)) = (dev.borrow().clone(), ci.borrow().clone()) {
                     let _ = tx.send(BrowserCommand::CopyImage {
                         device_id: did,
@@ -519,7 +548,7 @@ impl FileBrowserView {
                     });
                 }
             });
-            shared_group.add_action(&act);
+            shared_group.add_action(&copy_action);
         }
         {
             let act = gio::SimpleAction::new("download", None);
@@ -565,6 +594,7 @@ impl FileBrowserView {
             grid_box,
             list_box,
             shared_popover,
+            copy_action,
             context_item,
             is_grid,
             is_album_list,
@@ -843,9 +873,11 @@ impl FileBrowserView {
         right_click.set_button(3);
         let root_w = self.root.clone();
         let pop = self.shared_popover.clone();
+        let copy_act = self.copy_action.clone();
         let ci = Rc::clone(&self.context_item);
         let w_ref = widget.clone().upcast::<gtk::Widget>();
         right_click.connect_pressed(move |_, _, x, y| {
+            copy_act.set_enabled(!item.is_dir && is_image_item(&item));
             *ci.borrow_mut() = Some(item.clone());
             let pt = w_ref
                 .compute_point(&root_w, &gtk::graphene::Point::new(x as f32, y as f32))
@@ -1125,7 +1157,7 @@ impl FileBrowserView {
                     .xalign(0.0)
                     .ellipsize(gtk::pango::EllipsizeMode::End)
                     .max_width_chars(18)
-                    .css_classes(["caption", "dim-label"])
+                    .css_classes(["caption", "dim-label", "numeric"])
                     .build();
                 caption_box.append(&lbl);
                 caption_box.append(&sub);
@@ -1144,6 +1176,7 @@ impl FileBrowserView {
                     .title(safe_title.as_str())
                     .subtitle(safe_sub.as_str())
                     .activatable(true)
+                    .css_classes(["numeric"])
                     .build();
                 let list_img = gtk::Image::from_icon_name(icon_name);
                 list_img.set_pixel_size(36);
@@ -1156,10 +1189,31 @@ impl FileBrowserView {
                     );
                 }
                 row.add_prefix(&list_img);
+                if !is_album && !item.is_dir && !item.path.is_empty() {
+                    let dl_btn = gtk::Button::from_icon_name("document-save-symbolic");
+                    dl_btn.add_css_class("flat");
+                    dl_btn.set_tooltip_text(Some("Tải về máy"));
+                    dl_btn.set_valign(gtk::Align::Center);
+                    let tx = cmd_tx.clone();
+                    let dev = Rc::clone(&self.active_device_id);
+                    let dl_item = to_download_item(item);
+                    dl_btn.connect_clicked(move |_| {
+                        if let Some(did) = dev.borrow().clone() {
+                            let _ = tx.send(BrowserCommand::Download {
+                                device_id: did,
+                                items: vec![dl_item.clone()],
+                            });
+                        }
+                    });
+                    row.add_suffix(&dl_btn);
+                }
                 {
                     let tx = cmd_tx.clone();
                     let dev = Rc::clone(&self.active_device_id);
                     let ps = Rc::clone(&self.paging_state);
+                    let vs = self.view_stack.clone();
+                    let lsp = self.loading_spinner.clone();
+                    let llbl = self.loading_label.clone();
                     let it = item.clone();
                     row.connect_activated(move |_| {
                         let Some(did) = dev.borrow().clone() else {
@@ -1167,6 +1221,9 @@ impl FileBrowserView {
                         };
                         if is_album {
                             let title = format!("Album: {}", it.name);
+                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            lsp.start();
+                            vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
                                 device_id: did,
                                 mode: "album_items".into(),
@@ -1193,6 +1250,9 @@ impl FileBrowserView {
                                 append: false,
                             });
                         } else if it.is_dir {
+                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            lsp.start();
+                            vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
                                 device_id: did,
                                 mode: "path".into(),
@@ -1256,6 +1316,15 @@ fn is_video_item(item: &RemoteFileItem) -> bool {
     item.mime_type.to_ascii_lowercase().starts_with("video/")
         || has_ext(&item.name, VIDEO_EXTS)
         || has_ext(&item.path, VIDEO_EXTS)
+}
+
+fn is_image_item(item: &RemoteFileItem) -> bool {
+    const IMG_EXTS: &[&str] = &[
+        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp", ".dng",
+    ];
+    item.mime_type.to_ascii_lowercase().starts_with("image/")
+        || has_ext(&item.name, IMG_EXTS)
+        || has_ext(&item.path, IMG_EXTS)
 }
 
 fn is_media_item(item: &RemoteFileItem) -> bool {

@@ -39,7 +39,7 @@ impl CastViewportWindow {
         let info_label = gtk::Label::builder()
             .label(format!("{device_name} — Đang kết nối chiếu màn hình..."))
             .ellipsize(gtk::pango::EllipsizeMode::End)
-            .css_classes(["caption", "dim-label"])
+            .css_classes(["caption", "dim-label", "numeric"])
             .build();
 
         let header = adw::HeaderBar::builder()
@@ -48,12 +48,12 @@ impl CastViewportWindow {
 
         let nav_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         for (icon, tip, keycode) in [
-            ("go-previous-symbolic", "Back (Alt+Left)", 4u32),
-            ("go-home-symbolic", "Home (Alt+H)", 3u32),
-            ("view-grid-symbolic", "Recents (Alt+R)", 187u32),
-            ("audio-volume-low-symbolic", "Vol - (Ctrl+Down)", 25u32),
-            ("audio-volume-high-symbolic", "Vol + (Ctrl+Up)", 24u32),
-            ("system-lock-screen-symbolic", "Lock (Ctrl+Shift+L)", 26u32),
+            ("go-previous-symbolic", "Quay lại (Alt+Left)", 4u32),
+            ("go-home-symbolic", "Màn hình chính (Alt+H)", 3u32),
+            ("view-grid-symbolic", "Ứng dụng gần đây (Alt+R)", 187u32),
+            ("audio-volume-low-symbolic", "Giảm âm lượng (Ctrl+Down)", 25u32),
+            ("audio-volume-high-symbolic", "Tăng âm lượng (Ctrl+Up)", 24u32),
+            ("system-lock-screen-symbolic", "Khóa màn hình (Ctrl+Shift+L)", 26u32),
         ] {
             let btn = gtk::Button::from_icon_name(icon);
             btn.set_tooltip_text(Some(tip));

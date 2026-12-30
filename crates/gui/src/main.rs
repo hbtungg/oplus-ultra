@@ -143,13 +143,13 @@ fn main() -> glib::ExitCode {
             }
         }
         gtk::Window::set_default_icon_name(APP_ID);
-        load_glass_css();
+        load_app_css();
     });
     app.connect_activate(build_ui);
     app.run()
 }
 
-fn load_glass_css() {
+fn load_app_css() {
     let provider = gtk::CssProvider::new();
     provider.load_from_string(include_str!("style.css"));
     if let Some(display) = gdk::Display::default() {
@@ -229,7 +229,7 @@ fn build_ui(app: &adw::Application) {
 
     // Incoming pairing approval banner card.
     let pair_card = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    pair_card.add_css_class("new-on-phone-card");
+    pair_card.add_css_class("info-banner");
     pair_card.set_margin_top(8);
     pair_card.set_margin_start(14);
     pair_card.set_margin_end(14);
@@ -282,7 +282,7 @@ fn build_ui(app: &adw::Application) {
 
     // Compact translucent update banner (shown only when a newer GitHub release is available).
     let update_banner = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    update_banner.add_css_class("new-on-phone-card");
+    update_banner.add_css_class("info-banner");
     update_banner.set_margin_top(8);
     update_banner.set_margin_start(14);
     update_banner.set_margin_end(14);
@@ -304,6 +304,7 @@ fn build_ui(app: &adw::Application) {
     }
     let update_banner_dismiss = gtk::Button::from_icon_name("window-close-symbolic");
     update_banner_dismiss.add_css_class("flat");
+    update_banner_dismiss.set_tooltip_text(Some("Ẩn thông báo cập nhật"));
     {
         let banner = update_banner.clone();
         update_banner_dismiss.connect_clicked(move |_| {
@@ -317,7 +318,8 @@ fn build_ui(app: &adw::Application) {
     // -----------------------------------------------------------------------
     // Tab 1: Thiết bị (Flagship Devices Dashboard)
     // -----------------------------------------------------------------------
-    let devices_page = gtk::Box::new(gtk::Orientation::Vertical, 18);
+    let devices_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    devices_page.set_valign(gtk::Align::Start);
     devices_page.set_margin_top(20);
     devices_page.set_margin_bottom(20);
     devices_page.set_margin_start(20);
@@ -329,13 +331,15 @@ fn build_ui(app: &adw::Application) {
 
     let hero_avatar = gtk::Box::new(gtk::Orientation::Vertical, 0);
     hero_avatar.add_css_class("device-avatar");
+    hero_avatar.set_size_request(52, 52);
+    hero_avatar.set_hexpand(false);
+    hero_avatar.set_vexpand(false);
     hero_avatar.set_halign(gtk::Align::Center);
     hero_avatar.set_valign(gtk::Align::Center);
     let hero_phone_icon = gtk::Image::from_icon_name("phone-symbolic");
-    hero_phone_icon.set_pixel_size(28);
+    hero_phone_icon.set_pixel_size(26);
     hero_phone_icon.set_halign(gtk::Align::Center);
     hero_phone_icon.set_valign(gtk::Align::Center);
-    hero_phone_icon.set_hexpand(true);
     hero_phone_icon.set_vexpand(true);
     hero_avatar.append(&hero_phone_icon);
 
@@ -364,7 +368,7 @@ fn build_ui(app: &adw::Application) {
         .build();
     let battery_pill = gtk::Label::builder()
         .label("Pin —")
-        .css_classes(["meta-pill"])
+        .css_classes(["meta-pill", "numeric"])
         .visible(false)
         .build();
     hero_pills.append(&conn_pill);
@@ -377,11 +381,18 @@ fn build_ui(app: &adw::Application) {
     let hero_right = gtk::Box::new(gtk::Orientation::Vertical, 8);
     hero_right.set_valign(gtk::Align::Center);
     hero_right.set_halign(gtk::Align::End);
-    let status_pill = gtk::Label::builder()
-        .label("● Ngoại tuyến")
-        .halign(gtk::Align::End)
-        .css_classes(["status-pill", "status-offline"])
-        .build();
+    let status_pill = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    status_pill.set_halign(gtk::Align::End);
+    status_pill.set_valign(gtk::Align::Center);
+    status_pill.add_css_class("status-pill");
+    status_pill.add_css_class("status-offline");
+    let status_dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    status_dot.set_valign(gtk::Align::Center);
+    status_dot.add_css_class("status-dot");
+    status_dot.add_css_class("status-dot-offline");
+    let status_pill_label = gtk::Label::new(Some("Ngoại tuyến"));
+    status_pill.append(&status_dot);
+    status_pill.append(&status_pill_label);
     let disconnect_btn = gtk::Button::builder()
         .label("Ngắt kết nối")
         .visible(false)
@@ -414,6 +425,8 @@ fn build_ui(app: &adw::Application) {
         .min_children_per_line(2)
         .max_children_per_line(4)
         .homogeneous(true)
+        .valign(gtk::Align::Start)
+        .vexpand(false)
         .visible(false)
         .build();
     let qa_cast_btn = build_quick_tile(
@@ -433,8 +446,8 @@ fn build_ui(app: &adw::Application) {
     );
     let qa_sync_btn = build_quick_tile(
         "edit-paste-symbolic",
-        "Clipboard & TB",
-        "Đồng bộ 2 chiều",
+        "Đồng bộ",
+        "Clipboard & thông báo",
     );
     quick_actions_row.insert(&qa_cast_btn, -1);
     quick_actions_row.insert(&qa_transfer_btn, -1);
@@ -486,13 +499,14 @@ fn build_ui(app: &adw::Application) {
     // Tab 2: Chiếu màn hình (Screen Cast)
     // -----------------------------------------------------------------------
     let cast_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    cast_page.set_margin_top(16);
-    cast_page.set_margin_bottom(16);
-    cast_page.set_margin_start(16);
-    cast_page.set_margin_end(16);
+    cast_page.set_valign(gtk::Align::Start);
+    cast_page.set_margin_top(20);
+    cast_page.set_margin_bottom(20);
+    cast_page.set_margin_start(20);
+    cast_page.set_margin_end(20);
 
     let cast_card = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    cast_card.add_css_class("glass-card");
+    cast_card.add_css_class("surface-card");
     cast_card.append(
         &gtk::Label::builder()
             .label("Chiếu màn hình điện thoại (WebRTC + VA-API + PipeWire)")
@@ -501,7 +515,7 @@ fn build_ui(app: &adw::Application) {
             .build(),
     );
     let cast_desc = gtk::Label::builder()
-        .label("Hỗ trợ giải mã phần cứng H.264/H.265, âm thanh Opus qua PipeWire, điều khiển chuột/phím/cuộn mượt mà và kéo thả tệp trực tiếp lên màn hình điện thoại.")
+        .label("Giải mã phần cứng H.264/H.265 qua VA-API, âm thanh Opus qua PipeWire, điều khiển chuột, bàn phím và kéo thả tệp lên màn hình điện thoại.")
         .xalign(0.0)
         .wrap(true)
         .css_classes(["dim-label"])
@@ -510,7 +524,7 @@ fn build_ui(app: &adw::Application) {
 
     let cast_btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let cast_start_btn = gtk::Button::builder()
-        .label("Mở cửa sổ Chiếu màn hình")
+        .label("Bắt đầu chiếu")
         .sensitive(false)
         .css_classes(["suggested-action", "pill"])
         .build();
@@ -526,7 +540,7 @@ fn build_ui(app: &adw::Application) {
 
     // Drag-to-Cast dropzone.
     let drop_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    drop_box.add_css_class("glass-dropzone");
+    drop_box.add_css_class("dropzone");
     drop_box.append(
         &gtk::Label::builder()
             .label("Kéo thả tệp hoặc thư mục vào đây để gửi sang điện thoại")
@@ -539,27 +553,17 @@ fn build_ui(app: &adw::Application) {
             .css_classes(["caption", "dim-label"])
             .build(),
     );
-    let drop_target = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
-    {
-        let tx = cmd_tx.clone();
-        drop_target.connect_drop(move |_, value, _, _| {
-            if let Ok(list) = value.get::<gdk::FileList>() {
-                let paths: Vec<PathBuf> = list.files().into_iter().filter_map(|f| f.path()).collect();
-                if !paths.is_empty() {
-                    let _ = tx.send(AppCmd::Browser(BrowserCommand::UploadPaths { paths }));
-                    return true;
-                }
-            }
-            false
-        });
-    }
-    drop_box.add_controller(drop_target);
+    attach_multi_format_drop(&drop_box, cmd_tx.clone(), true);
     cast_page.append(&drop_box);
 
+    let cast_clamp = adw::Clamp::builder()
+        .maximum_size(860)
+        .child(&cast_page)
+        .build();
     let cast_scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .vexpand(true)
-        .child(&cast_page)
+        .child(&cast_clamp)
         .build();
 
     // -----------------------------------------------------------------------
@@ -581,11 +585,12 @@ fn build_ui(app: &adw::Application) {
     // -----------------------------------------------------------------------
     // Tab 4: Clipboard & Thông báo (History + Send Clipboard Image)
     // -----------------------------------------------------------------------
-    let sync_page = gtk::Box::new(gtk::Orientation::Vertical, 14);
-    sync_page.set_margin_top(16);
-    sync_page.set_margin_bottom(16);
-    sync_page.set_margin_start(16);
-    sync_page.set_margin_end(16);
+    let sync_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    sync_page.set_valign(gtk::Align::Start);
+    sync_page.set_margin_top(20);
+    sync_page.set_margin_bottom(20);
+    sync_page.set_margin_start(20);
+    sync_page.set_margin_end(20);
 
     let clip_head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     clip_head.append(
@@ -597,7 +602,7 @@ fn build_ui(app: &adw::Application) {
             .build(),
     );
     let send_clip_img_btn = gtk::Button::builder()
-        .label("Gửi ảnh Clipboard sang ĐT")
+        .label("Gửi ảnh Clipboard")
         .css_classes(["suggested-action", "pill"])
         .build();
     {
@@ -654,23 +659,28 @@ fn build_ui(app: &adw::Application) {
         .build();
     sync_page.append(&notif_list);
 
+    let sync_clamp = adw::Clamp::builder()
+        .maximum_size(860)
+        .child(&sync_page)
+        .build();
     let sync_scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .vexpand(true)
-        .child(&sync_page)
+        .child(&sync_clamp)
         .build();
 
     // -----------------------------------------------------------------------
     // Tab 5: Cài đặt (Settings)
     // -----------------------------------------------------------------------
-    let settings_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    settings_page.set_margin_top(16);
-    settings_page.set_margin_bottom(16);
-    settings_page.set_margin_start(16);
-    settings_page.set_margin_end(16);
+    let settings_page = gtk::Box::new(gtk::Orientation::Vertical, 20);
+    settings_page.set_valign(gtk::Align::Start);
+    settings_page.set_margin_top(20);
+    settings_page.set_margin_bottom(20);
+    settings_page.set_margin_start(20);
+    settings_page.set_margin_end(20);
 
     let conn_group = adw::PreferencesGroup::builder()
-        .title("Kết nối (Connection)")
+        .title("Kết nối")
         .build();
     let syncing_auto_connect = Rc::new(std::cell::Cell::new(false));
     let sw_auto_connect = adw::SwitchRow::builder()
@@ -726,7 +736,7 @@ fn build_ui(app: &adw::Application) {
     settings_page.append(&storage_group);
 
     let cast_group = adw::PreferencesGroup::builder()
-        .title("Chiếu màn hình (Screen Cast)")
+        .title("Chiếu màn hình")
         .build();
     let sw_audio = adw::SwitchRow::builder()
         .title("Phát âm thanh điện thoại (PipeWire Opus)")
@@ -759,7 +769,7 @@ fn build_ui(app: &adw::Application) {
 
     // Updates group (GitHub Releases Self-Updater)
     let update_group = adw::PreferencesGroup::builder()
-        .title("Cập nhật ứng dụng (Updates)")
+        .title("Cập nhật ứng dụng")
         .build();
     let syncing_auto_updates = Rc::new(std::cell::Cell::new(false));
     let sw_auto_updates = adw::SwitchRow::builder()
@@ -780,6 +790,7 @@ fn build_ui(app: &adw::Application) {
     let update_status_row = adw::ActionRow::builder()
         .title(format!("Phiên bản hiện tại: v{}", env!("CARGO_PKG_VERSION")))
         .subtitle("Chưa kiểm tra cập nhật")
+        .css_classes(["numeric"])
         .build();
     let update_spinner = gtk::Spinner::builder()
         .visible(false)
@@ -849,51 +860,50 @@ fn build_ui(app: &adw::Application) {
             .css_classes(["title-3"])
             .build(),
     );
-    about_title_row.append(
-        &gtk::Label::builder()
-            .label("ULTRA")
-            .valign(gtk::Align::Center)
-            .css_classes(["brand-badge"])
-            .build(),
-    );
     about_info.append(&about_title_row);
     about_info.append(
         &gtk::Label::builder()
-            .label("Kết nối liền mạch OPPO / OnePlus cho Linux Wayland")
+            .label("Ứng dụng kết nối thiết bị OPPO / OnePlus trên Linux Wayland")
             .xalign(0.0)
+            .wrap(true)
             .css_classes(["dim-label"])
             .build(),
     );
     about_info.append(
         &gtk::Label::builder()
             .label(format!(
-                "by hb.tungg  •  v{}  •  GTK4 + Libadwaita  •  WebRTC  •  VA-API  •  PipeWire",
+                "Phiên bản {} · Tác giả: hb.tungg · GTK4 / Libadwaita",
                 env!("CARGO_PKG_VERSION")
             ))
             .xalign(0.0)
-            .css_classes(["caption", "dim-label"])
+            .css_classes(["caption", "dim-label", "numeric"])
             .build(),
     );
     about_card.append(&about_info);
     settings_page.append(&about_card);
 
+    let settings_clamp = adw::Clamp::builder()
+        .maximum_size(760)
+        .child(&settings_page)
+        .build();
     let settings_scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .vexpand(true)
-        .child(&settings_page)
+        .child(&settings_clamp)
         .build();
 
     // -----------------------------------------------------------------------
     // Tab 3b: Truyền tệp (Dedicated 2-Way PC <-> Phone File Transfer Hub)
     // -----------------------------------------------------------------------
     let transfer_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    transfer_page.set_margin_top(16);
-    transfer_page.set_margin_bottom(16);
-    transfer_page.set_margin_start(16);
-    transfer_page.set_margin_end(16);
+    transfer_page.set_valign(gtk::Align::Start);
+    transfer_page.set_margin_top(20);
+    transfer_page.set_margin_bottom(20);
+    transfer_page.set_margin_start(20);
+    transfer_page.set_margin_end(20);
 
     let send_drop_zone = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    send_drop_zone.add_css_class("glass-dropzone");
+    send_drop_zone.add_css_class("dropzone");
     send_drop_zone.set_halign(gtk::Align::Fill);
     let drop_icon = gtk::Image::from_icon_name("document-send-symbolic");
     drop_icon.set_pixel_size(40);
@@ -920,7 +930,7 @@ fn build_ui(app: &adw::Application) {
         .margin_top(6)
         .build();
     let hub_send_file_btn = gtk::Button::builder()
-        .label("Chọn tệp gửi sang ĐT")
+        .label("Chọn tệp")
         .css_classes(["suggested-action", "pill"])
         .build();
     {
@@ -949,7 +959,7 @@ fn build_ui(app: &adw::Application) {
         });
     }
     let hub_send_dir_btn = gtk::Button::builder()
-        .label("Chọn thư mục gửi sang ĐT")
+        .label("Chọn thư mục")
         .css_classes(["pill"])
         .build();
     {
@@ -1040,31 +1050,30 @@ fn build_ui(app: &adw::Application) {
     brand_box.set_valign(gtk::Align::Center);
     brand_box.append(&build_brand_logo(34));
 
-    let brand_text = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let brand_text = gtk::Box::new(gtk::Orientation::Vertical, 3);
     brand_text.set_hexpand(true);
-    let brand_title_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    brand_title_row.append(
+    brand_text.append(
         &gtk::Label::builder()
-            .label("Oplus")
+            .label("Oplus Ultra")
             .xalign(0.0)
             .css_classes(["title-4"])
             .build(),
     );
-    brand_title_row.append(
-        &gtk::Label::builder()
-            .label("ULTRA")
-            .valign(gtk::Align::Center)
-            .css_classes(["brand-badge"])
-            .build(),
-    );
-    brand_text.append(&brand_title_row);
+    let sidebar_status_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    sidebar_status_row.set_valign(gtk::Align::Center);
+    let sidebar_dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    sidebar_dot.set_valign(gtk::Align::Center);
+    sidebar_dot.add_css_class("status-dot");
+    sidebar_dot.add_css_class("status-dot-offline");
     let sidebar_status = gtk::Label::builder()
-        .label("● Chưa kết nối")
+        .label("Chưa kết nối")
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::End)
-        .css_classes(["caption", "dim-label"])
+        .css_classes(["caption", "dim-label", "numeric"])
         .build();
-    brand_text.append(&sidebar_status);
+    sidebar_status_row.append(&sidebar_dot);
+    sidebar_status_row.append(&sidebar_status);
+    brand_text.append(&sidebar_status_row);
     brand_box.append(&brand_text);
     sidebar_box.append(&brand_box);
 
@@ -1073,7 +1082,7 @@ fn build_ui(app: &adw::Application) {
         ("cast", "video-display-symbolic", "Chiếu màn hình"),
         ("transfers", "network-transmit-receive-symbolic", "Truyền tệp"),
         ("files", "folder-pictures-symbolic", "Tệp & Ảnh"),
-        ("sync", "edit-paste-symbolic", "Clipboard & TB"),
+        ("sync", "edit-paste-symbolic", "Đồng bộ"),
         ("settings", "preferences-system-symbolic", "Cài đặt"),
     ];
     let sidebar_list = gtk::ListBox::builder()
@@ -1103,25 +1112,25 @@ fn build_ui(app: &adw::Application) {
         &cast_scroll,
         &sidebar_list,
         "Chiếu màn hình cần kết nối điện thoại",
-        "Vui lòng kết nối với điện thoại OPPO / OnePlus của bạn trước để chiếu màn hình.",
+        "Kết nối điện thoại ở mục Thiết bị để chiếu màn hình.",
     );
     let transfers_guard = wrap_requires_connection(
         &transfer_scroll,
         &sidebar_list,
         "Truyền tệp cần kết nối điện thoại",
-        "Vui lòng kết nối với điện thoại của bạn trước để gửi và nhận tệp 2 chiều.",
+        "Kết nối điện thoại ở mục Thiết bị để gửi và nhận tệp 2 chiều.",
     );
     let files_guard = wrap_requires_connection(
         &file_browser.root,
         &sidebar_list,
         "Duyệt Tệp & Ảnh cần kết nối điện thoại",
-        "Vui lòng kết nối với điện thoại của bạn trước để xem Album ảnh và tệp tin.",
+        "Kết nối điện thoại ở mục Thiết bị để xem album ảnh và tệp tin.",
     );
     let sync_guard = wrap_requires_connection(
         &sync_scroll,
         &sidebar_list,
         "Clipboard & Thông báo cần kết nối điện thoại",
-        "Vui lòng kết nối với điện thoại của bạn trước để đồng bộ Clipboard và thông báo.",
+        "Kết nối điện thoại ở mục Thiết bị để đồng bộ Clipboard và thông báo.",
     );
     let guarded_stacks = vec![
         cast_guard.clone(),
@@ -1165,15 +1174,15 @@ fn build_ui(app: &adw::Application) {
     }
     sidebar_box.append(&sidebar_list);
 
-    let author_mark = gtk::Label::builder()
-        .label("crafted by hb.tungg")
+    let version_mark = gtk::Label::builder()
+        .label(format!("v{}", env!("CARGO_PKG_VERSION")))
         .xalign(0.0)
         .margin_start(16)
         .margin_end(16)
         .margin_bottom(12)
-        .css_classes(["caption", "dim-label"])
+        .css_classes(["caption", "dim-label", "numeric"])
         .build();
-    sidebar_box.append(&author_mark);
+    sidebar_box.append(&version_mark);
 
     let main_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     main_box.set_hexpand(true);
@@ -1376,30 +1385,40 @@ fn build_ui(app: &adw::Application) {
                             &dev.device_name
                         };
                         hero_title.set_label(name);
-                        let sub = format!(
-                            "{} {}  •  {}  •  {}",
-                            dev.brand,
-                            dev.device_model,
-                            dev.os_version,
-                            dev.ip_address.as_deref().unwrap_or("USB")
-                        );
-                        hero_subtitle.set_label(&sub);
+                        let mut parts: Vec<String> = Vec::new();
+                        let model_str = [dev.brand.trim(), dev.device_model.trim()]
+                            .into_iter()
+                            .filter(|s| !s.is_empty())
+                            .collect::<Vec<_>>()
+                            .join(" ");
+                        if !model_str.is_empty() {
+                            parts.push(model_str);
+                        }
+                        if !dev.os_version.trim().is_empty() {
+                            parts.push(dev.os_version.trim().to_string());
+                        }
+                        parts.push(dev.ip_address.as_deref().unwrap_or("USB").to_string());
+                        hero_subtitle.set_label(&parts.join(" · "));
                         conn_pill.set_label(&if dev.connect_type.eq_ignore_ascii_case("usb") {
                             "USB".to_string()
                         } else {
                             "Wi-Fi LAN".to_string()
                         });
                         conn_pill.set_visible(true);
-                        let chg = if dev.is_charging { "⚡ Đang sạc " } else { "Pin " };
+                        let chg = if dev.is_charging { "Đang sạc " } else { "Pin " };
                         battery_pill.set_label(&format!("{chg}{}%", dev.battery));
                         battery_pill.set_visible(true);
                         hero_avatar.add_css_class("device-avatar-online");
-                        status_pill.set_label("● Đã kết nối");
+                        status_pill_label.set_label("Đã kết nối");
                         status_pill.remove_css_class("status-offline");
                         status_pill.add_css_class("status-ready");
-                        sidebar_status.set_label(&format!("● {name} • {}%", dev.battery));
+                        status_dot.remove_css_class("status-dot-offline");
+                        status_dot.add_css_class("status-dot-online");
+                        sidebar_status.set_label(&format!("{name} · {}%", dev.battery));
                         sidebar_status.remove_css_class("dim-label");
                         sidebar_status.add_css_class("sidebar-connected");
+                        sidebar_dot.remove_css_class("status-dot-offline");
+                        sidebar_dot.add_css_class("status-dot-online");
                         disconnect_btn.set_visible(true);
                         quick_actions_row.set_visible(true);
                         cast_start_btn.set_sensitive(true);
@@ -1419,12 +1438,16 @@ fn build_ui(app: &adw::Application) {
                         conn_pill.set_visible(false);
                         battery_pill.set_visible(false);
                         hero_avatar.remove_css_class("device-avatar-online");
-                        status_pill.set_label("● Ngoại tuyến");
+                        status_pill_label.set_label("Ngoại tuyến");
                         status_pill.remove_css_class("status-ready");
                         status_pill.add_css_class("status-offline");
-                        sidebar_status.set_label("● Chưa kết nối");
+                        status_dot.remove_css_class("status-dot-online");
+                        status_dot.add_css_class("status-dot-offline");
+                        sidebar_status.set_label("Chưa kết nối");
                         sidebar_status.remove_css_class("sidebar-connected");
                         sidebar_status.add_css_class("dim-label");
+                        sidebar_dot.remove_css_class("status-dot-online");
+                        sidebar_dot.add_css_class("status-dot-offline");
                         disconnect_btn.set_visible(false);
                         quick_actions_row.set_visible(false);
                         cast_start_btn.set_sensitive(false);
@@ -1458,12 +1481,15 @@ fn build_ui(app: &adw::Application) {
                             } else {
                                 d.device_name.as_str()
                             };
-                            let sub = format!(
-                                "{} • {} • {}",
-                                d.device_id,
-                                d.ip_address.as_deref().unwrap_or("Chưa có IP"),
-                                if d.is_connected { "Đang kết nối" } else { "Ngoại tuyến" }
-                            );
+                            let conn_kind = if d.connect_type.eq_ignore_ascii_case("usb") {
+                                "USB"
+                            } else {
+                                "Wi-Fi LAN"
+                            };
+                            let sub = match d.ip_address.as_deref() {
+                                Some(ip) if !ip.is_empty() => format!("{ip} · {conn_kind}"),
+                                _ => conn_kind.to_string(),
+                            };
                             let safe_t = glib::markup_escape_text(title);
                             let safe_s = glib::markup_escape_text(&sub);
                             let row = adw::ActionRow::builder()
@@ -1502,10 +1528,15 @@ fn build_ui(app: &adw::Application) {
                             if shown_ids.contains(&d.device_id) {
                                 continue;
                             }
+                            let conn_kind = if d.connect_type.eq_ignore_ascii_case("usb") {
+                                "USB"
+                            } else {
+                                "Wi-Fi"
+                            };
                             let safe_t = glib::markup_escape_text(&d.device_name);
                             let safe_s = glib::markup_escape_text(&format!(
-                                "{} • {}:{} ({})",
-                                d.device_id, d.ip_address, d.port, d.connect_type
+                                "{}:{} · {conn_kind}",
+                                d.ip_address, d.port
                             ));
                             let row = adw::ActionRow::builder()
                                 .title(safe_t.as_str())
@@ -1536,7 +1567,7 @@ fn build_ui(app: &adw::Application) {
                             devices_list.append(
                                 &adw::ActionRow::builder()
                                     .title("Chưa tìm thấy thiết bị OPPO / OnePlus nào")
-                                    .subtitle("Đảm bảo điện thoại cùng Wi-Fi hoặc cắm USB và bấm Quét thiết bị")
+                                    .subtitle("Đảm bảo điện thoại cùng mạng Wi-Fi hoặc đã cắm USB, sau đó bấm Quét lại.")
                                     .build(),
                             );
                         }
@@ -1712,7 +1743,7 @@ fn build_ui(app: &adw::Application) {
                         "downloading" => format!("Đang tải gói cập nhật... ({}%)", upd.progress),
                         "verifying" => "Đang xác minh toàn vẹn SHA-256...".to_string(),
                         "installing" => "Đang thay thế tệp thực thi...".to_string(),
-                        "restarting" => "Cập nhật xong! Đang khởi động lại dịch vụ...".to_string(),
+                        "restarting" => "Cập nhật hoàn tất. Đang khởi động lại dịch vụ...".to_string(),
                         "manual_required" => upd
                             .message
                             .clone()
@@ -1756,7 +1787,7 @@ fn build_ui(app: &adw::Application) {
                         toast_overlay.add_toast(adw::Toast::new(&format!("Cập nhật: {msg}")));
                     } else if upd.state == "restarting" {
                         toast_overlay.add_toast(adw::Toast::new(
-                            "Đã cập nhật xong! Hãy mở lại ứng dụng để sử dụng phiên bản mới.",
+                            "Cập nhật hoàn tất. Mở lại ứng dụng để dùng phiên bản mới.",
                         ));
                     }
                 }
@@ -1999,7 +2030,7 @@ fn spawn_backend_worker(cmd_rx: std_mpsc::Receiver<AppCmd>, evt_tx: std_mpsc::Se
                                     )));
                                 }
                                 Err(e) => {
-                                    let _ = tx.send(AppEvt::Toast(format!("Lỗi gửi tệp: {e:?}")));
+                                    let _ = tx.send(AppEvt::Toast(format!("Lỗi gửi tệp: {e:#}")));
                                 }
                             }
                         });
@@ -2061,7 +2092,7 @@ fn spawn_backend_worker(cmd_rx: std_mpsc::Receiver<AppCmd>, evt_tx: std_mpsc::Se
                                 }
                                 Err(e) => {
                                     let _ = tx.send(AppEvt::Toast(format!(
-                                        "Lỗi gửi ảnh Clipboard: {e:?}"
+                                        "Lỗi gửi ảnh Clipboard: {e:#}"
                                     )));
                                 }
                             },
@@ -2298,12 +2329,15 @@ fn build_quick_tile(icon_name: &str, title: &str, subtitle: &str) -> gtk::Button
 fn build_device_row_icon() -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
     b.add_css_class("device-row-icon");
+    b.set_size_request(36, 36);
+    b.set_hexpand(false);
+    b.set_vexpand(false);
+    b.set_halign(gtk::Align::Start);
     b.set_valign(gtk::Align::Center);
     let ic = gtk::Image::from_icon_name("phone-symbolic");
     ic.set_pixel_size(18);
     ic.set_halign(gtk::Align::Center);
     ic.set_valign(gtk::Align::Center);
-    ic.set_hexpand(true);
     ic.set_vexpand(true);
     b.append(&ic);
     b
@@ -2323,7 +2357,7 @@ fn wrap_requires_connection<W: IsA<gtk::Widget>>(
         .build();
 
     let go_btn = gtk::Button::builder()
-        .label("Đi tới Thiết bị để kết nối")
+        .label("Mở mục Thiết bị")
         .halign(gtk::Align::Center)
         .css_classes(["suggested-action", "pill"])
         .build();
@@ -2479,6 +2513,7 @@ fn update_hub_transfer_list(
         let row = adw::ActionRow::builder()
             .title(safe_t.as_str())
             .subtitle(safe_s.as_str())
+            .css_classes(["numeric"])
             .build();
         if matches!(t.state.as_str(), "waiting" | "sending" | "receiving") {
             let pb = gtk::ProgressBar::builder()
@@ -2488,6 +2523,7 @@ fn update_hub_transfer_list(
                 .build();
             row.add_suffix(&pb);
             let cancel_btn = gtk::Button::from_icon_name("process-stop-symbolic");
+            cancel_btn.set_tooltip_text(Some("Hủy truyền tệp"));
             cancel_btn.set_valign(gtk::Align::Center);
             let tx = cmd_tx.clone();
             let tid = t.id.clone();
