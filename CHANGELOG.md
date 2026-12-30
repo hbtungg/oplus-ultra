@@ -2,6 +2,12 @@
 
 All notable changes to `oplus-ultra` are documented in this file.
 
+## [1.1.0] - 2026-12-30
+
+### Added
+- **Internationalization (EN / VI):** Added a full i18n engine (`crates/gui/src/i18n.rs`) with English as the default language, Vietnamese support, persisted preference (`ui_language.json`), live UI hot-reload from Settings, and localized system tray menu/tooltips.
+- **Material 3 Theme Engine & Motion:** Added dynamic Dark / Light / System appearance switching, curated M3 source color palettes (`Periwinkle Indigo`, `Ultra Emerald`, `Orchid Rose`, `Sky Slate`), spring-driven sliding navigation/segmented pills, and staggered page entrance animations.
+
 ## [1.0.1] - 2026-12-29
 
 ### Added
