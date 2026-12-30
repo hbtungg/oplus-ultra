@@ -80,10 +80,12 @@ if [[ "$SKIP_SERVICE" -eq 0 ]] && command -v systemctl >/dev/null 2>&1; then
         WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS \
         2>/dev/null || true
     systemctl --user daemon-reload
-    # Stop legacy unit name if present
-    if systemctl --user is-active --quiet oplus-ultra-daemon.service 2>/dev/null; then
-        systemctl --user disable --now oplus-ultra-daemon.service 2>/dev/null || true
-    fi
+    # Stop conflicting/legacy unit names if present
+    for legacy_unit in oplus-ultra-daemon.service oplus-connect-daemon.service; do
+        if systemctl --user is-active --quiet "$legacy_unit" 2>/dev/null || systemctl --user is-enabled --quiet "$legacy_unit" 2>/dev/null; then
+            systemctl --user disable --now "$legacy_unit" 2>/dev/null || true
+        fi
+    done
     systemctl --user enable --now "${SERVICE_NAME}"
     systemctl --user restart "${SERVICE_NAME}"
     echo "==> Service status:"

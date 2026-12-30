@@ -3,6 +3,7 @@ Description=Oplus Ultra background daemon (OPPO / OnePlus ColorOS Linux integrat
 After=graphical-session.target network-online.target pipewire.service
 Wants=network-online.target
 PartOf=graphical-session.target
+Conflicts=oplus-connect-daemon.service oplus-ultra-daemon.service
 
 [Service]
 Type=simple

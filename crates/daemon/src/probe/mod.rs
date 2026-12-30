@@ -297,10 +297,13 @@ pub(crate) async fn serve_peer(
     peer: std::net::SocketAddr,
     state: crate::state::AppState,
 ) {
-    // Frontends require explicit, connection-bound approval unless OPLUS_AUTO_ACCEPT=1.
+    // Frontends require explicit, connection-bound approval unless OPLUS_AUTO_ACCEPT=1
+    // or the incoming peer matches an already-paired device with auto-connect enabled.
     let auto_accept = std::env::var("OPLUS_AUTO_ACCEPT")
         .map(|value| value == "1")
-        .unwrap_or(false);
+        .unwrap_or(false)
+        || (state.is_auto_connect_enabled()
+            && crate::auto_connect::is_paired_peer_ip(&peer.ip().to_string()));
     serve_peer_with_policy(sock, port, peer, state, auto_accept).await;
 }
 
@@ -872,6 +875,7 @@ async fn handle_frame(
                 );
             }
             remember_session_ksc(&secure.device_id, &secure.ksc).await;
+            crate::auto_connect::remember_paired_ksc(&secure.device_id, &secure.ksc);
             if session.device_id.is_none() {
                 session.device_id = Some(secure.device_id.clone());
             }

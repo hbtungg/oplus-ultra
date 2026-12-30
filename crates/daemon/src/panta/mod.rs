@@ -3526,6 +3526,40 @@ async fn run_session<F, Fut>(
                             authenticated_category = epi_type;
                             let mut device_id = hex(&device_id);
                             device_id.make_ascii_uppercase();
+                            if !state.devices.read().await.contains_key(&device_id) {
+                                let now = unix_time();
+                                let connect_type = if peer.ip().is_loopback() {
+                                    "usb"
+                                } else {
+                                    "wifi"
+                                };
+                                let device_type = match epi_type {
+                                    0x0a => "tablet",
+                                    0x06 => "pc",
+                                    _ => "phone",
+                                };
+                                let display_name = if epi_name.trim().is_empty() {
+                                    device_id.clone()
+                                } else {
+                                    epi_name.clone()
+                                };
+                                state
+                                    .upsert_device(crate::state::DeviceInfo {
+                                        device_id: device_id.clone(),
+                                        device_name: display_name,
+                                        device_model: String::new(),
+                                        device_type: device_type.into(),
+                                        brand: String::new(),
+                                        os_version: String::new(),
+                                        battery: 100,
+                                        is_charging: false,
+                                        connect_type: connect_type.into(),
+                                        ip_address: Some(peer.ip().to_string()),
+                                        is_connected: true,
+                                        last_seen: now,
+                                    })
+                                    .await;
+                            }
                             let token = state.attach_data_session(&device_id).await;
                             if let Ok(local_addr) = sock.local_addr() {
                                 if let Some(registration) =

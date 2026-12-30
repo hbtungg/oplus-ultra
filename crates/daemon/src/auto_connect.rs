@@ -40,6 +40,8 @@ pub struct PairedDeviceRecord {
     pub last_port: Option<u16>,
     #[serde(default = "default_true")]
     pub auto_connect: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ksc_hex: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -102,27 +104,104 @@ fn decode_hex_16(hex: &str) -> Option<[u8; 16]> {
     Some(out)
 }
 
-/// Preloads paired device KSCs from `$XDG_CONFIG_HOME/oplus-ultra/identity.json`
-/// into `probe::SESSION_KSC` so phone-initiated fast reconnects on the panta
-/// data channel authenticate immediately after a daemon restart.
-pub async fn preload_paired_kscs() {
-    let path = identity_json_path();
-    let Ok(text) = fs::read_to_string(&path) else {
+fn encode_hex_lower(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+/// Persists the negotiated 16-byte session KSC for a paired device in `settings.json` (`0600`)
+/// so phone-initiated direct Panta reconnects authenticate immediately after reboot.
+pub fn remember_paired_ksc(pdid: &str, ksc: &[u8]) {
+    let pdid = pdid.trim().to_ascii_uppercase();
+    if pdid.is_empty() || ksc.len() != 16 {
         return;
-    };
-    let Ok(id_file) = serde_json::from_str::<IdentityFileView>(&text) else {
-        return;
-    };
-    for (key, entry) in id_file.paired_devices {
-        let pdid = if entry.pdid.trim().is_empty() {
-            key.trim().to_ascii_uppercase()
-        } else {
-            entry.pdid.trim().to_ascii_uppercase()
-        };
-        if pdid.is_empty() {
-            continue;
+    }
+    let mut settings = load_settings();
+    let entry = settings
+        .known_devices
+        .entry(pdid.clone())
+        .or_insert_with(|| PairedDeviceRecord {
+            pdid: pdid.clone(),
+            name: String::new(),
+            last_ip: None,
+            last_port: None,
+            auto_connect: true,
+            ksc_hex: None,
+        });
+    entry.ksc_hex = Some(encode_hex_lower(ksc));
+    if let Err(err) = save_settings(&settings) {
+        warn!("auto_connect: failed to persist paired KSC in settings.json: {err}");
+    }
+}
+
+/// Returns `true` if `ip` matches any paired device's saved `last_ip` with `auto_connect` enabled.
+pub fn is_paired_peer_ip(ip: &str) -> bool {
+    let ip = ip.trim();
+    if ip.is_empty() {
+        return false;
+    }
+    load_paired_devices()
+        .iter()
+        .any(|rec| rec.auto_connect && rec.last_ip.as_deref() == Some(ip))
+}
+
+/// Returns the first paired device's saved LAN IPv4/IP address for unicast SDP announce on boot.
+pub fn first_paired_lan_ip() -> Option<std::net::Ipv4Addr> {
+    load_paired_devices().into_iter().find_map(|rec| {
+        if !rec.auto_connect {
+            return None;
         }
-        if let Some(ksc_bytes) = entry.ksc_hex.as_deref().and_then(decode_hex_16) {
+        rec.last_ip
+            .as_deref()
+            .and_then(|s| s.parse::<std::net::Ipv4Addr>().ok())
+            .filter(|addr| !addr.is_loopback())
+    })
+}
+
+/// Preloads paired device KSCs into `probe::SESSION_KSC` so phone-initiated fast reconnects
+/// on the panta data channel authenticate immediately after a daemon restart.
+///
+/// Precedence per paired PDID:
+/// 1. `settings.json` (`known_devices[pdid].ksc_hex`, freshest negotiated session KSC)
+/// 2. `probe::KSC` (`~/.config/oppo-connect/ksc.bin` 16-byte key used by `reverse.rs`)
+/// 3. `identity.json` (`paired_devices[pdid].ksc_hex`)
+pub async fn preload_paired_kscs() {
+    let local_ksc: Option<[u8; 16]> = crate::probe::KSC
+        .as_ref()
+        .ok()
+        .and_then(|k| k.key.as_slice().try_into().ok());
+
+    let mut id_kscs: HashMap<String, [u8; 16]> = HashMap::new();
+    if let Ok(text) = fs::read_to_string(identity_json_path())
+        && let Ok(id_file) = serde_json::from_str::<IdentityFileView>(&text)
+    {
+        for (key, entry) in id_file.paired_devices {
+            let pdid = if entry.pdid.trim().is_empty() {
+                key.trim().to_ascii_uppercase()
+            } else {
+                entry.pdid.trim().to_ascii_uppercase()
+            };
+            if !pdid.is_empty()
+                && let Some(ksc_bytes) = entry.ksc_hex.as_deref().and_then(decode_hex_16)
+            {
+                id_kscs.insert(pdid, ksc_bytes);
+            }
+        }
+    }
+
+    for record in load_paired_devices() {
+        let pdid = record.pdid.to_ascii_uppercase();
+        if let Some(ksc_bytes) = record
+            .ksc_hex
+            .as_deref()
+            .and_then(decode_hex_16)
+            .or(local_ksc)
+            .or_else(|| id_kscs.get(&pdid).copied())
+        {
             crate::probe::remember_session_ksc(&pdid, &ksc_bytes).await;
             info!("auto_connect: preloaded paired KSC for {pdid}");
         }
@@ -237,6 +316,7 @@ pub fn load_paired_devices_from(
                     last_ip: item.ip_address.filter(|ip| !ip.trim().is_empty()),
                     last_port: None,
                     auto_connect: true,
+                    ksc_hex: None,
                 },
             );
         }
@@ -260,6 +340,7 @@ pub fn load_paired_devices_from(
                 last_ip: None,
                 last_port: None,
                 auto_connect: true,
+                ksc_hex: None,
             });
             if !entry.name.trim().is_empty() {
                 record.name = entry.name;
@@ -292,6 +373,7 @@ pub fn load_paired_devices_from(
             last_ip: None,
             last_port: None,
             auto_connect: entry.auto_connect,
+            ksc_hex: None,
         });
         if !entry.name.trim().is_empty() {
             record.name = entry.name;
@@ -301,6 +383,9 @@ pub fn load_paired_devices_from(
         }
         if let Some(port) = entry.last_port.filter(|&p| p != 0) {
             record.last_port = Some(port);
+        }
+        if entry.ksc_hex.is_some() {
+            record.ksc_hex = entry.ksc_hex;
         }
         record.auto_connect = entry.auto_connect;
     }
@@ -335,6 +420,7 @@ pub fn remember_connected_device(pdid: &str, name: &str, ip: Option<&str>, port:
             last_ip: None,
             last_port: None,
             auto_connect: true,
+            ksc_hex: None,
         });
     if !name.trim().is_empty() {
         entry.name = name.to_string();
@@ -456,7 +542,7 @@ pub async fn run_auto_connect(state: AppState) {
                     attempt + 1
                 );
 
-                match crate::reverse::connect_with_port_timeout(
+                match crate::reverse::connect_reconnect_with_port_timeout(
                     ip,
                     port,
                     pdid.clone(),
@@ -613,6 +699,7 @@ mod tests {
                 last_ip: Some("192.168.1.99".to_string()),
                 last_port: Some(10152),
                 auto_connect: true,
+                ksc_hex: None,
             },
         );
         save_settings_to(&settings_path, &settings).unwrap();

@@ -99,7 +99,19 @@ pub async fn connect_with_port_timeout(
     dial_timeout: Duration,
 ) -> Result<(), String> {
     let port = if port == 0 { REVERSE_SCP_PORT } else { port };
-    connect_at(SocketAddr::new(ip, port), device_id, state, dial_timeout).await
+    connect_at(SocketAddr::new(ip, port), device_id, state, dial_timeout, false).await
+}
+
+/// Starts one PC-initiated silent reconnect for an already-paired device.
+pub async fn connect_reconnect_with_port_timeout(
+    ip: IpAddr,
+    port: u16,
+    device_id: String,
+    state: AppState,
+    dial_timeout: Duration,
+) -> Result<(), String> {
+    let port = if port == 0 { REVERSE_SCP_PORT } else { port };
+    connect_at(SocketAddr::new(ip, port), device_id, state, dial_timeout, true).await
 }
 
 async fn connect_at(
@@ -107,8 +119,10 @@ async fn connect_at(
     device_id: String,
     state: AppState,
     dial_timeout: Duration,
+    is_reconnect: bool,
 ) -> Result<(), String> {
-    let (mut sock, device_name) = match connect_inner(addr, &device_id, &state, dial_timeout).await {
+    let (mut sock, device_name) =
+        match connect_inner(addr, &device_id, &state, dial_timeout, is_reconnect).await {
         Ok(connected) => connected,
         Err(error) => {
             let (reason, mut data) = match error {
@@ -159,6 +173,7 @@ async fn connect_inner(
     device_id: &str,
     state: &AppState,
     dial_timeout: Duration,
+    is_reconnect: bool,
 ) -> Result<(TcpStream, String), ReverseFailure> {
     if CONNECTING
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -329,11 +344,17 @@ async fn connect_inner(
         .unwrap_or_else(|| ksc.key.clone());
     // panta authenticates the peer's data channel through this registry.
     crate::probe::remember_session_ksc(device_id, &channel_ksc).await;
+    crate::auto_connect::remember_paired_ksc(device_id, &channel_ksc);
 
-    // Business interaction: the peer may still require user confirmation.
+    // Business interaction: reconnects send "reconnect interact hello".
+    let hello_payload: &[u8] = if is_reconnect {
+        b"reconnect interact hello"
+    } else {
+        b"interact hello"
+    };
     let mut interaction = ScpFrame::new(
         CMD_ACTIVE_CONNECTION,
-        channel.encrypt(b"interact hello").map_err(err)?,
+        channel.encrypt(hello_payload).map_err(err)?,
     );
     interaction.is_encrypted = true;
     interaction.is_business = true;
@@ -706,7 +727,13 @@ mod tests {
             (listener, sock)
         });
 
-        let client = tokio::spawn(connect_at(addr, TARGET.into(), state.clone(), STEP_TIMEOUT));
+        let client = tokio::spawn(connect_at(
+            addr,
+            TARGET.into(),
+            state.clone(),
+            STEP_TIMEOUT,
+            false,
+        ));
 
         tokio::time::timeout(Duration::from_secs(5), ready_rx)
             .await
@@ -714,7 +741,7 @@ mod tests {
             .unwrap();
         let busy = tokio::time::timeout(
             Duration::from_secs(5),
-            connect_at(addr, OTHER_TARGET.into(), state.clone(), STEP_TIMEOUT),
+            connect_at(addr, OTHER_TARGET.into(), state.clone(), STEP_TIMEOUT, false),
         )
         .await
         .unwrap()
@@ -750,7 +777,7 @@ mod tests {
         let (listener, _peer) = server.await.unwrap();
         let redial = "c77c702ec021";
         let already_connected = tokio::select! {
-            result = connect_at(addr, redial.into(), state, STEP_TIMEOUT) => result.unwrap_err(),
+            result = connect_at(addr, redial.into(), state, STEP_TIMEOUT, false) => result.unwrap_err(),
             _ = listener.accept() => panic!("already connected request dialled the peer"),
         };
         assert_eq!(already_connected, "The device is already connected");

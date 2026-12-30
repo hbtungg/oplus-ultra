@@ -93,12 +93,17 @@ async fn main() -> Result<(), Error> {
     }
     let peer_state = state.clone();
     let announcer = announcer.spawn_with_state(state.clone(), move || {
-        peer_state.devices.try_read().ok().and_then(|devices| {
-            devices
-                .values()
-                .filter_map(|device| device.ip_address.as_deref())
-                .find_map(|ip| ip.parse().ok())
-        })
+        peer_state
+            .devices
+            .try_read()
+            .ok()
+            .and_then(|devices| {
+                devices
+                    .values()
+                    .filter_map(|device| device.ip_address.as_deref())
+                    .find_map(|ip| ip.parse().ok())
+            })
+            .or_else(auto_connect::first_paired_lan_ip)
     });
     let usb_state = state.clone();
     servers.spawn(async move {
