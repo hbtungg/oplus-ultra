@@ -115,8 +115,10 @@ impl LanguagePreference {
 
 static ACTIVE_LOCALE: AtomicU8 = AtomicU8::new(0); // 0 = Locale::English
 
+type LocaleListener = Box<dyn Fn(Locale)>;
+
 thread_local! {
-    static LISTENERS: RefCell<Vec<Box<dyn Fn(Locale)>>> = RefCell::new(Vec::new());
+    static LISTENERS: RefCell<Vec<LocaleListener>> = RefCell::new(Vec::new());
 }
 
 /// Initializes the active locale from saved config (defaults to English).
