@@ -135,8 +135,25 @@ mod imp {
         OwnedVariant::try_from(Variant::from(tuple)).expect("menu item tuple")
     }
 
+    fn is_vietnamese_locale() -> bool {
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+        let Some(path) = base.map(|b| b.join("oplus-ultra").join("ui_language.json")) else {
+            return false;
+        };
+        let Ok(raw) = std::fs::read_to_string(path) else {
+            return false;
+        };
+        serde_json::from_str::<serde_json::Value>(&raw)
+            .ok()
+            .and_then(|v| v.get("locale")?.as_str().map(str::to_owned))
+            .is_some_and(|s| matches!(s.as_str(), "vietnamese" | "vi" | "vn"))
+    }
+
     impl TrayMenu {
         async fn build_children(&self) -> Vec<OwnedVariant> {
+            let vi = is_vietnamese_locale();
             let auto_connect = self.state.is_auto_connect_enabled();
             let connected_name = {
                 let devs = self.state.devices.read().await;
@@ -146,7 +163,10 @@ mod imp {
             };
 
             let mut open_props = HashMap::new();
-            open_props.insert("label".into(), prop_str("Mở Oplus Ultra"));
+            open_props.insert(
+                "label".into(),
+                prop_str(if vi { "Mở Oplus Ultra" } else { "Open Oplus Ultra" }),
+            );
             open_props.insert("enabled".into(), prop_bool(true));
             open_props.insert("visible".into(), prop_bool(true));
 
@@ -154,7 +174,10 @@ mod imp {
             sep1.insert("type".into(), prop_str("separator"));
 
             let mut ac_props = HashMap::new();
-            ac_props.insert("label".into(), prop_str("Tự động kết nối"));
+            ac_props.insert(
+                "label".into(),
+                prop_str(if vi { "Tự động kết nối" } else { "Auto-Connect" }),
+            );
             ac_props.insert("toggle-type".into(), prop_str("checkmark"));
             ac_props.insert(
                 "toggle-state".into(),
@@ -164,7 +187,10 @@ mod imp {
             ac_props.insert("visible".into(), prop_bool(true));
 
             let mut upd_props = HashMap::new();
-            upd_props.insert("label".into(), prop_str("Kiểm tra cập nhật"));
+            upd_props.insert(
+                "label".into(),
+                prop_str(if vi { "Kiểm tra cập nhật" } else { "Check for Updates" }),
+            );
             upd_props.insert("enabled".into(), prop_bool(true));
             upd_props.insert("visible".into(), prop_bool(true));
 
@@ -172,17 +198,27 @@ mod imp {
             sep2.insert("type".into(), prop_str("separator"));
 
             let mut disc_props = HashMap::new();
-            let disc_label = match &connected_name {
-                Some(name) if !name.is_empty() => format!("Ngắt kết nối ({name})"),
-                Some(_) => "Ngắt kết nối thiết bị".to_string(),
-                None => "Chưa kết nối thiết bị".to_string(),
+            let disc_label = match (&connected_name, vi) {
+                (Some(name), true) if !name.is_empty() => format!("Ngắt kết nối ({name})"),
+                (Some(name), false) if !name.is_empty() => format!("Disconnect ({name})"),
+                (Some(_), true) => "Ngắt kết nối thiết bị".to_string(),
+                (Some(_), false) => "Disconnect Device".to_string(),
+                (None, true) => "Chưa kết nối thiết bị".to_string(),
+                (None, false) => "No Device Connected".to_string(),
             };
             disc_props.insert("label".into(), prop_str(&disc_label));
             disc_props.insert("enabled".into(), prop_bool(connected_name.is_some()));
             disc_props.insert("visible".into(), prop_bool(true));
 
             let mut quit_props = HashMap::new();
-            quit_props.insert("label".into(), prop_str("Thoát dịch vụ Oplus Ultra"));
+            quit_props.insert(
+                "label".into(),
+                prop_str(if vi {
+                    "Thoát dịch vụ Oplus Ultra"
+                } else {
+                    "Quit Oplus Ultra Service"
+                }),
+            );
             quit_props.insert("enabled".into(), prop_bool(true));
             quit_props.insert("visible".into(), prop_bool(true));
 
@@ -346,7 +382,12 @@ mod imp {
     }
 
     pub async fn run_tray(state: AppState) {
-        let tooltip_body = Arc::new(RwLock::new("Đang chờ kết nối thiết bị".to_string()));
+        let initial_tip = if is_vietnamese_locale() {
+            "Đang chờ kết nối thiết bị"
+        } else {
+            "Waiting for device connection"
+        };
+        let tooltip_body = Arc::new(RwLock::new(initial_tip.to_string()));
         let item = TrayItem {
             tooltip_body: Arc::clone(&tooltip_body),
             icon_theme_path: local_icon_theme_dir(),
@@ -406,11 +447,18 @@ mod imp {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
         loop {
             interval.tick().await;
+            let vi = is_vietnamese_locale();
             let devs = state.devices.read().await;
             let text = if let Some(dev) = devs.values().find(|d| d.is_connected) {
-                format!("Đã kết nối: {} ({}%)", dev.device_name, dev.battery)
-            } else {
+                if vi {
+                    format!("Đã kết nối: {} ({}%)", dev.device_name, dev.battery)
+                } else {
+                    format!("Connected: {} ({}%)", dev.device_name, dev.battery)
+                }
+            } else if vi {
                 "Đang chờ kết nối thiết bị".to_string()
+            } else {
+                "Waiting for device connection".to_string()
             };
             drop(devs);
             if let Ok(mut slot) = tooltip_body.write()

@@ -6,6 +6,7 @@
 //! - Single-click open (Live-Edit auto-sync / xdg-open), right-click `GtkPopoverMenu`
 //! - Upload Files / Folders + Drag & Drop anywhere + Live Transfer Progress panel
 
+use crate::i18n;
 use adw::prelude::*;
 use gtk4 as gtk;
 use gtk4::{gdk, gio, glib};
@@ -18,6 +19,15 @@ use std::rc::Rc;
 use std::sync::mpsc as std_mpsc;
 
 const TILE_SIZE: i32 = 160;
+const CATEGORY_KEYS: [&str; 7] = [
+    "files.cat_albums",
+    "files.cat_recent",
+    "files.cat_video",
+    "files.cat_docs",
+    "files.cat_audio",
+    "files.cat_downloads",
+    "files.cat_storage",
+];
 
 #[derive(Debug, Clone)]
 pub enum BrowserCommand {
@@ -116,6 +126,10 @@ pub struct FileBrowserView {
     section_label: gtk::Label,
     up_btn: gtk::Button,
     back_albums_btn: gtk::Button,
+    view_toggle: gtk::ToggleButton,
+    search_entry: gtk::SearchEntry,
+    btn_clear_sel: gtk::Button,
+    btn_batch_dl: gtk::Button,
     load_more_btn: gtk::Button,
     selection_bar: gtk::Box,
     selection_label: gtk::Label,
@@ -124,9 +138,11 @@ pub struct FileBrowserView {
     loading_label: gtk::Label,
     empty_page: adw::StatusPage,
     category_buttons: Rc<RefCell<Vec<gtk::Button>>>,
+    seg_pill: Rc<crate::motion::SlidingSegmentedPill>,
     has_loaded_once: Rc<RefCell<bool>>,
     grid_box: gtk::FlowBox,
     list_box: gtk::ListBox,
+    shared_menu: gio::Menu,
     shared_popover: gtk::PopoverMenu,
     copy_action: gio::SimpleAction,
     context_item: Rc<RefCell<Option<RemoteFileItem>>>,
@@ -142,11 +158,11 @@ pub struct FileBrowserView {
 
 impl FileBrowserView {
     pub fn new(cmd_tx: &std_mpsc::Sender<BrowserCommand>) -> Rc<Self> {
-        let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
-        root.set_margin_top(12);
-        root.set_margin_bottom(12);
-        root.set_margin_start(14);
-        root.set_margin_end(14);
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        root.set_margin_top(16);
+        root.set_margin_bottom(16);
+        root.set_margin_start(16);
+        root.set_margin_end(16);
 
         let active_device_id: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
         let paging_state: Rc<RefCell<Option<PagingState>>> = Rc::new(RefCell::new(None));
@@ -157,21 +173,32 @@ impl FileBrowserView {
         let is_grid = Rc::new(RefCell::new(true));
         let is_album_list = Rc::new(RefCell::new(false));
 
-        // 1. Sleek single-row segmented category bar (horizontally scrollable on narrow windows) + Grid/List toggle.
+        // 1. Sleek single-row segmented category bar with spring SlidingSegmentedPill + Grid/List toggle.
         let nav_bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         nav_bar.set_valign(gtk::Align::Center);
-        let seg_bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
-        seg_bar.add_css_class("seg-bar");
+        nav_bar.set_vexpand(false);
+        let seg_bar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         seg_bar.set_halign(gtk::Align::Start);
+        seg_bar.set_vexpand(false);
+        let seg_pill = crate::motion::SlidingSegmentedPill::new_segmented();
+        let seg_overlay = gtk::Overlay::new();
+        seg_overlay.add_css_class("seg-bar");
+        seg_overlay.set_halign(gtk::Align::Start);
+        seg_overlay.set_valign(gtk::Align::Center);
+        seg_overlay.set_vexpand(false);
+        seg_overlay.set_child(Some(&seg_pill.canvas));
+        seg_overlay.add_overlay(&seg_bar);
+        seg_overlay.set_measure_overlay(&seg_bar, true);
+        seg_pill.bind_overlay(&seg_overlay);
 
         let categories: [(&str, &str, Option<i64>, Option<&str>); 7] = [
-            ("Album", "albums", None, None),
-            ("Gần đây", "category", Some(2048), None),
-            ("Video", "category", Some(4), None),
-            ("Tài liệu", "category", Some(3), None),
-            ("Âm thanh", "category", Some(2), None),
-            ("Tải xuống", "category", Some(64), None),
-            ("Bộ nhớ", "path", None, Some("/storage/emulated/0")),
+            (CATEGORY_KEYS[0], "albums", None, None),
+            (CATEGORY_KEYS[1], "category", Some(2048), None),
+            (CATEGORY_KEYS[2], "category", Some(4), None),
+            (CATEGORY_KEYS[3], "category", Some(3), None),
+            (CATEGORY_KEYS[4], "category", Some(2), None),
+            (CATEGORY_KEYS[5], "category", Some(64), None),
+            (CATEGORY_KEYS[6], "path", None, Some("/storage/emulated/0")),
         ];
 
         let category_buttons: Rc<RefCell<Vec<gtk::Button>>> = Rc::new(RefCell::new(Vec::new()));
@@ -186,8 +213,8 @@ impl FileBrowserView {
             .height_request(36)
             .build();
         let loading_label = gtk::Label::builder()
-            .label("Đang tải dữ liệu từ điện thoại...")
-            .css_classes(["dim-label"])
+            .label(i18n::tr("files.loading_default"))
+            .css_classes(["m3-body-md", "m3-on-surface-variant"])
             .build();
         loading_box.append(&loading_spinner);
         loading_box.append(&loading_label);
@@ -195,35 +222,38 @@ impl FileBrowserView {
         let view_stack = gtk::Stack::new();
         view_stack.add_named(&loading_box, Some("loading"));
 
-        for (idx, (label, mode, cat, path)) in categories.iter().enumerate() {
-            let btn = gtk::Button::with_label(label);
+        for (idx, (label_key, mode, cat, path)) in categories.iter().enumerate() {
+            let btn = gtk::Button::with_label(i18n::tr(label_key));
             btn.add_css_class("seg-btn");
             category_buttons.borrow_mut().push(btn.clone());
             let tx = cmd_tx.clone();
             let dev = Rc::clone(&active_device_id);
             let ps = Rc::clone(&paging_state);
             let btns = Rc::clone(&category_buttons);
+            let pill_ref = Rc::clone(&seg_pill);
             let vs = view_stack.clone();
             let lsp = loading_spinner.clone();
             let llbl = loading_label.clone();
             let loaded_flag = Rc::clone(&has_loaded_once);
-            let lbl = (*label).to_string();
+            let lbl_key = *label_key;
             let m = (*mode).to_string();
             let cat_val = *cat;
             let p_opt = path.map(str::to_string);
-            btn.connect_clicked(move |_| {
+            btn.connect_clicked(move |clicked_btn| {
                 for (i, b) in btns.borrow().iter().enumerate() {
                     if i == idx {
-                        b.add_css_class("seg-active");
+                        b.add_css_class("seg-pill-active");
                     } else {
-                        b.remove_css_class("seg-active");
+                        b.remove_css_class("seg-pill-active");
                     }
                 }
+                pill_ref.move_to(clicked_btn, true);
                 let Some(did) = dev.borrow().clone() else {
                     return;
                 };
+                let lbl = i18n::tr(lbl_key).to_string();
                 *loaded_flag.borrow_mut() = true;
-                llbl.set_label(&format!("Đang tải {lbl} từ điện thoại..."));
+                llbl.set_label(&i18n::tr_fmt("files.loading_cat", &[("name", &lbl)]));
                 lsp.start();
                 vs.set_visible_child_name("loading");
 
@@ -261,14 +291,16 @@ impl FileBrowserView {
             .vscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
             .hexpand(true)
-            .child(&seg_bar)
+            .vexpand(false)
+            .child(&seg_overlay)
             .build();
         nav_bar.append(&seg_scroll);
 
         let view_toggle = gtk::ToggleButton::builder()
             .icon_name("view-list-symbolic")
-            .tooltip_text("Chuyển chế độ Lưới / Danh sách")
+            .tooltip_text(i18n::tr("files.view_toggle_tooltip"))
             .valign(gtk::Align::Center)
+            .css_classes(["m3-icon-toggle-btn"])
             .build();
         nav_bar.append(&view_toggle);
         root.append(&nav_bar);
@@ -276,12 +308,14 @@ impl FileBrowserView {
         // 2. Search bar + Breadcrumb row.
         let header_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let up_btn = gtk::Button::from_icon_name("go-up-symbolic");
-        up_btn.set_tooltip_text(Some("Thư mục cha"));
+        up_btn.add_css_class("m3-icon-tonal-btn");
+        up_btn.set_tooltip_text(Some(i18n::tr("files.up_tooltip")));
         up_btn.set_visible(false);
         let back_albums_btn = gtk::Button::builder()
             .icon_name("go-previous-symbolic")
-            .tooltip_text("Quay lại danh sách Album")
+            .tooltip_text(i18n::tr("files.back_albums_tooltip"))
             .visible(false)
+            .css_classes(["m3-icon-tonal-btn"])
             .build();
         {
             let tx = cmd_tx.clone();
@@ -291,6 +325,7 @@ impl FileBrowserView {
                 let Some(did) = dev.borrow().clone() else {
                     return;
                 };
+                let albums_title = i18n::tr("files.cat_albums").to_string();
                 let req = BrowseRequest {
                     device_id: did,
                     mode: "albums".into(),
@@ -305,13 +340,13 @@ impl FileBrowserView {
                 };
                 *ps.borrow_mut() = Some(PagingState {
                     req: req.clone(),
-                    title: "Album".into(),
+                    title: albums_title.clone(),
                     storage_path: None,
                     is_album_list: true,
                 });
                 let _ = tx.send(BrowserCommand::Browse {
                     req,
-                    title: "Album".into(),
+                    title: albums_title,
                     storage_path: None,
                     is_album_list: true,
                     append: false,
@@ -319,16 +354,17 @@ impl FileBrowserView {
             });
         }
         let section_label = gtk::Label::builder()
-            .label("Chọn Album, Ảnh, Video hoặc Bộ nhớ để duyệt tệp trên điện thoại")
+            .label(i18n::tr("files.section_hint"))
             .xalign(0.0)
             .hexpand(true)
             .ellipsize(gtk::pango::EllipsizeMode::Middle)
-            .css_classes(["heading", "numeric"])
+            .css_classes(["m3-title-md", "m3-numeric"])
             .build();
         let search_entry = gtk::SearchEntry::builder()
-            .placeholder_text("Tìm tệp...")
+            .placeholder_text(i18n::tr("files.search_placeholder"))
             .width_chars(14)
             .max_width_chars(24)
+            .css_classes(["m3-search-entry"])
             .build();
         {
             let tx = cmd_tx.clone();
@@ -354,7 +390,7 @@ impl FileBrowserView {
                     page_no: 1,
                     page_size: 80,
                 };
-                let title = format!("Tìm kiếm: {q}");
+                let title = i18n::tr_fmt("files.search_title", &[("query", &q)]);
                 *ps.borrow_mut() = Some(PagingState {
                     req: req.clone(),
                     title: title.clone(),
@@ -381,45 +417,45 @@ impl FileBrowserView {
         selection_bar.add_css_class("info-banner");
         selection_bar.set_visible(false);
         let selection_label = gtk::Label::builder()
-            .label("Đã chọn 0 tệp")
+            .label(i18n::tr_fmt("files.selected_count", &[("count", "0")]))
             .xalign(0.0)
             .hexpand(true)
-            .css_classes(["heading", "numeric"])
+            .css_classes(["m3-title-sm", "m3-numeric"])
             .build();
         let btn_clear_sel = gtk::Button::builder()
-            .label("Bỏ chọn")
-            .css_classes(["flat"])
+            .label(i18n::tr("files.clear_selection"))
+            .css_classes(["m3-ghost-pill"])
             .build();
         let btn_batch_dl = gtk::Button::builder()
-            .label("Tải về tất cả")
-            .css_classes(["suggested-action", "pill"])
+            .label(i18n::tr("files.download_all"))
+            .css_classes(["m3-filled-btn", "pill"])
             .build();
         selection_bar.append(&selection_label);
         selection_bar.append(&btn_clear_sel);
         selection_bar.append(&btn_batch_dl);
         root.append(&selection_bar);
 
-        // 4. Responsive Square Photo Gallery Grid (cleanly reflows 2..8 columns on resize).
+        // 4. Responsive Square Photo Gallery Grid (cleanly packs 2..12 columns on resize).
         let grid_box = gtk::FlowBox::builder()
             .selection_mode(gtk::SelectionMode::None)
-            .column_spacing(14)
-            .row_spacing(16)
+            .column_spacing(16)
+            .row_spacing(18)
             .min_children_per_line(2)
-            .max_children_per_line(8)
-            .homogeneous(false)
-            .halign(gtk::Align::Start)
+            .max_children_per_line(12)
+            .homogeneous(true)
+            .halign(gtk::Align::Fill)
             .valign(gtk::Align::Start)
             .build();
 
         let list_box = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
-            .css_classes(["boxed-list"])
+            .css_classes(["m3-segmented-list"])
             .build();
 
         let empty_page = adw::StatusPage::builder()
             .icon_name("folder-pictures-symbolic")
-            .title("Thư viện ảnh & Tệp trên điện thoại")
-            .description("Chọn Album, Ảnh, Video hoặc kéo thả tệp trực tiếp vào đây để gửi sang điện thoại")
+            .title(i18n::tr("files.empty_initial_title"))
+            .description(i18n::tr("files.empty_initial_desc"))
             .build();
 
         view_stack.add_named(&grid_box, Some("grid"));
@@ -436,10 +472,10 @@ impl FileBrowserView {
         root.append(&browser_scroll);
 
         let load_more_btn = gtk::Button::builder()
-            .label("Tải thêm...")
+            .label(i18n::tr("files.load_more"))
             .halign(gtk::Align::Center)
             .visible(false)
-            .css_classes(["pill"])
+            .css_classes(["m3-tonal-btn", "pill"])
             .build();
         {
             let tx = cmd_tx.clone();
@@ -515,9 +551,9 @@ impl FileBrowserView {
 
         // Single shared right-click GtkPopoverMenu.
         let shared_menu = gio::Menu::new();
-        shared_menu.append(Some("Mở tệp (tự đồng bộ khi sửa)"), Some("fb.open"));
-        shared_menu.append(Some("Sao chép ảnh vào Clipboard"), Some("fb.copy"));
-        shared_menu.append(Some("Tải về máy"), Some("fb.download"));
+        shared_menu.append(Some(i18n::tr("files.menu_open")), Some("fb.open"));
+        shared_menu.append(Some(i18n::tr("files.menu_copy_image")), Some("fb.copy"));
+        shared_menu.append(Some(i18n::tr("files.menu_download")), Some("fb.download"));
 
         let shared_group = gio::SimpleActionGroup::new();
         {
@@ -582,6 +618,10 @@ impl FileBrowserView {
             section_label,
             up_btn: up_btn.clone(),
             back_albums_btn,
+            view_toggle: view_toggle.clone(),
+            search_entry,
+            btn_clear_sel: btn_clear_sel.clone(),
+            btn_batch_dl: btn_batch_dl.clone(),
             load_more_btn,
             selection_bar,
             selection_label,
@@ -590,9 +630,11 @@ impl FileBrowserView {
             loading_label,
             empty_page,
             category_buttons,
+            seg_pill,
             has_loaded_once,
             grid_box,
             list_box,
+            shared_menu,
             shared_popover,
             copy_action,
             context_item,
@@ -731,6 +773,51 @@ impl FileBrowserView {
         }
     }
 
+    pub fn refresh_locale(&self, cmd_tx: &std_mpsc::Sender<BrowserCommand>) {
+        for (idx, btn) in self.category_buttons.borrow().iter().enumerate() {
+            if let Some(key) = CATEGORY_KEYS.get(idx) {
+                btn.set_label(i18n::tr(key));
+            }
+        }
+        self.view_toggle
+            .set_tooltip_text(Some(i18n::tr("files.view_toggle_tooltip")));
+        self.up_btn
+            .set_tooltip_text(Some(i18n::tr("files.up_tooltip")));
+        self.back_albums_btn
+            .set_tooltip_text(Some(i18n::tr("files.back_albums_tooltip")));
+        self.search_entry
+            .set_placeholder_text(Some(i18n::tr("files.search_placeholder")));
+        self.btn_clear_sel
+            .set_label(i18n::tr("files.clear_selection"));
+        self.btn_batch_dl.set_label(i18n::tr("files.download_all"));
+        self.load_more_btn.set_label(i18n::tr("files.load_more"));
+        self.update_selection_bar();
+
+        self.shared_menu.remove_all();
+        self.shared_menu
+            .append(Some(i18n::tr("files.menu_open")), Some("fb.open"));
+        self.shared_menu
+            .append(Some(i18n::tr("files.menu_copy_image")), Some("fb.copy"));
+        self.shared_menu
+            .append(Some(i18n::tr("files.menu_download")), Some("fb.download"));
+
+        let items = self.loaded_items.borrow().clone();
+        if items.is_empty() {
+            if *self.has_loaded_once.borrow() {
+                self.empty_page.set_title(i18n::tr("files.empty_folder_title"));
+                self.empty_page
+                    .set_description(Some(i18n::tr("files.empty_folder_desc")));
+            } else {
+                self.section_label.set_label(i18n::tr("files.section_hint"));
+                self.empty_page.set_title(i18n::tr("files.empty_initial_title"));
+                self.empty_page
+                    .set_description(Some(i18n::tr("files.empty_initial_desc")));
+            }
+        } else {
+            self.render_items(&items, cmd_tx);
+        }
+    }
+
     /// Auto-loads the Albums view when the user opens the Files tab while connected.
     pub fn ensure_initial_load(&self, cmd_tx: &std_mpsc::Sender<BrowserCommand>) {
         if *self.has_loaded_once.borrow() {
@@ -742,16 +829,18 @@ impl FileBrowserView {
         *self.has_loaded_once.borrow_mut() = true;
         for (i, b) in self.category_buttons.borrow().iter().enumerate() {
             if i == 0 {
-                b.add_css_class("seg-active");
+                b.add_css_class("seg-pill-active");
+                self.seg_pill.move_to(b, false);
             } else {
-                b.remove_css_class("seg-active");
+                b.remove_css_class("seg-pill-active");
             }
         }
         self.loading_label
-            .set_label("Đang tải danh sách Album từ điện thoại...");
+            .set_label(i18n::tr("files.loading_albums"));
         self.loading_spinner.start();
         self.view_stack.set_visible_child_name("loading");
 
+        let albums_title = i18n::tr("files.cat_albums").to_string();
         let req = BrowseRequest {
             device_id: did,
             mode: "albums".into(),
@@ -766,13 +855,13 @@ impl FileBrowserView {
         };
         *self.paging_state.borrow_mut() = Some(PagingState {
             req: req.clone(),
-            title: "Album".into(),
+            title: albums_title.clone(),
             storage_path: None,
             is_album_list: true,
         });
         let _ = cmd_tx.send(BrowserCommand::Browse {
             req,
-            title: "Album".into(),
+            title: albums_title,
             storage_path: None,
             is_album_list: true,
             append: false,
@@ -805,9 +894,15 @@ impl FileBrowserView {
         *self.current_storage_path.borrow_mut() = storage_path.clone();
 
         let count_label = if total > all_items.len() as u64 {
-            format!("{} / {} mục", all_items.len(), total)
+            i18n::tr_fmt(
+                "files.count_partial",
+                &[
+                    ("loaded", &all_items.len().to_string()),
+                    ("total", &total.to_string()),
+                ],
+            )
         } else {
-            format!("{} mục", all_items.len())
+            i18n::tr_fmt("files.count_all", &[("count", &all_items.len().to_string())])
         };
         self.section_label.set_label(&format!("{title} ({count_label})"));
         self.up_btn.set_visible(
@@ -835,8 +930,10 @@ impl FileBrowserView {
     fn update_selection_bar(&self) {
         let count = self.selected_paths.borrow().len();
         self.selection_bar.set_visible(count > 0);
-        self.selection_label
-            .set_label(&format!("Đã chọn {count} tệp"));
+        self.selection_label.set_label(&i18n::tr_fmt(
+            "files.selected_count",
+            &[("count", &count.to_string())],
+        ));
     }
 
     fn register_thumb_target(
@@ -900,9 +997,9 @@ impl FileBrowserView {
 
         if items.is_empty() {
             self.empty_page.set_icon_name(Some("folder-open-symbolic"));
-            self.empty_page.set_title("Không có tệp nào");
+            self.empty_page.set_title(i18n::tr("files.empty_folder_title"));
             self.empty_page
-                .set_description(Some("Thư mục hoặc danh mục này hiện đang trống"));
+                .set_description(Some(i18n::tr("files.empty_folder_desc")));
             self.view_stack.set_visible_child_name("empty");
             return;
         }
@@ -930,10 +1027,10 @@ impl FileBrowserView {
             };
             let subtitle_text = if is_album {
                 item.item_count
-                    .map(|c| format!("{c} mục"))
-                    .unwrap_or_else(|| "Album".to_string())
+                    .map(|c| i18n::tr_fmt("files.count_all", &[("count", &c.to_string())]))
+                    .unwrap_or_else(|| i18n::tr("files.album").to_string())
             } else if item.is_dir {
-                "Thư mục".to_string()
+                i18n::tr("files.folder").to_string()
             } else {
                 format_bytes(item.size)
             };
@@ -941,7 +1038,8 @@ impl FileBrowserView {
             if grid_mode {
                 let tile = gtk::Box::new(gtk::Orientation::Vertical, 6);
                 tile.add_css_class("gallery-tile");
-                tile.set_halign(gtk::Align::Center);
+                tile.set_size_request(TILE_SIZE, -1);
+                tile.set_halign(gtk::Align::Start);
                 tile.set_valign(gtk::Align::Start);
                 tile.set_hexpand(false);
                 tile.set_vexpand(false);
@@ -1006,7 +1104,7 @@ impl FileBrowserView {
                         };
                         if is_album {
                             let title = format!("Album: {}", it.name);
-                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            llbl.set_label(&i18n::tr_fmt("files.opening", &[("name", &it.name)]));
                             lsp.start();
                             vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
@@ -1035,7 +1133,7 @@ impl FileBrowserView {
                                 append: false,
                             });
                         } else if it.is_dir {
-                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            llbl.set_label(&i18n::tr_fmt("files.opening", &[("name", &it.name)]));
                             lsp.start();
                             vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
@@ -1076,6 +1174,9 @@ impl FileBrowserView {
                 // Non-album items get top-left Multi-Select checkbox + top-right Quick Download.
                 if !is_album && !item.path.is_empty() {
                     let is_sel = self.selected_paths.borrow().contains(&item.path);
+                    if is_sel {
+                        thumb_frame.add_css_class("gallery-thumb-selected");
+                    }
                     let cb = gtk::CheckButton::new();
                     cb.set_active(is_sel);
                     cb.add_css_class("gallery-check");
@@ -1087,24 +1188,30 @@ impl FileBrowserView {
                         let sel_set = Rc::clone(&self.selected_paths);
                         let sel_bar = self.selection_bar.clone();
                         let sel_lbl = self.selection_label.clone();
+                        let tf = thumb_frame.clone();
                         let p = item.path.clone();
                         cb.connect_toggled(move |btn| {
                             let mut set = sel_set.borrow_mut();
                             if btn.is_active() {
                                 set.insert(p.clone());
+                                tf.add_css_class("gallery-thumb-selected");
                             } else {
                                 set.remove(&p);
+                                tf.remove_css_class("gallery-thumb-selected");
                             }
                             let cnt = set.len();
                             sel_bar.set_visible(cnt > 0);
-                            sel_lbl.set_label(&format!("Đã chọn {cnt} tệp"));
+                            sel_lbl.set_label(&i18n::tr_fmt(
+                                "files.selected_count",
+                                &[("count", &cnt.to_string())],
+                            ));
                         });
                     }
                     overlay.add_overlay(&cb);
 
                     let dl_btn = gtk::Button::from_icon_name("document-save-symbolic");
                     dl_btn.add_css_class("gallery-dl-btn");
-                    dl_btn.set_tooltip_text(Some("Tải về máy"));
+                    dl_btn.set_tooltip_text(Some(i18n::tr("files.download_tooltip")));
                     dl_btn.set_halign(gtk::Align::End);
                     dl_btn.set_valign(gtk::Align::Start);
                     dl_btn.set_margin_top(6);
@@ -1157,7 +1264,7 @@ impl FileBrowserView {
                     .xalign(0.0)
                     .ellipsize(gtk::pango::EllipsizeMode::End)
                     .max_width_chars(18)
-                    .css_classes(["caption", "dim-label", "numeric"])
+                    .css_classes(["m3-body-sm", "m3-on-surface-variant", "m3-numeric"])
                     .build();
                 caption_box.append(&lbl);
                 caption_box.append(&sub);
@@ -1176,7 +1283,7 @@ impl FileBrowserView {
                     .title(safe_title.as_str())
                     .subtitle(safe_sub.as_str())
                     .activatable(true)
-                    .css_classes(["numeric"])
+                    .css_classes(["m3-numeric"])
                     .build();
                 let list_img = gtk::Image::from_icon_name(icon_name);
                 list_img.set_pixel_size(36);
@@ -1191,8 +1298,8 @@ impl FileBrowserView {
                 row.add_prefix(&list_img);
                 if !is_album && !item.is_dir && !item.path.is_empty() {
                     let dl_btn = gtk::Button::from_icon_name("document-save-symbolic");
-                    dl_btn.add_css_class("flat");
-                    dl_btn.set_tooltip_text(Some("Tải về máy"));
+                    dl_btn.add_css_class("m3-icon-tonal-btn");
+                    dl_btn.set_tooltip_text(Some(i18n::tr("files.download_tooltip")));
                     dl_btn.set_valign(gtk::Align::Center);
                     let tx = cmd_tx.clone();
                     let dev = Rc::clone(&self.active_device_id);
@@ -1221,7 +1328,7 @@ impl FileBrowserView {
                         };
                         if is_album {
                             let title = format!("Album: {}", it.name);
-                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            llbl.set_label(&i18n::tr_fmt("files.opening", &[("name", &it.name)]));
                             lsp.start();
                             vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
@@ -1250,7 +1357,7 @@ impl FileBrowserView {
                                 append: false,
                             });
                         } else if it.is_dir {
-                            llbl.set_label(&format!("Đang mở {}...", it.name));
+                            llbl.set_label(&i18n::tr_fmt("files.opening", &[("name", &it.name)]));
                             lsp.start();
                             vs.set_visible_child_name("loading");
                             let req = BrowseRequest {
@@ -1291,6 +1398,19 @@ impl FileBrowserView {
                 }
                 self.list_box.append(&row);
             }
+        }
+
+        if grid_mode {
+            let mut stagger_tiles: Vec<gtk::Widget> = Vec::new();
+            let mut child = self.grid_box.first_child();
+            while let Some(c) = child {
+                if stagger_tiles.len() >= 6 {
+                    break;
+                }
+                stagger_tiles.push(c.clone());
+                child = c.next_sibling();
+            }
+            crate::motion::trigger_stagger_entrance(&stagger_tiles);
         }
     }
 }

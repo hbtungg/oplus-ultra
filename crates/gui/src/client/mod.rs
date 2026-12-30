@@ -30,7 +30,7 @@ impl std::fmt::Display for FileSendError {
         let error = match self {
             Self::NotSubmitted(err) | Self::Rejected(err) | Self::Unconfirmed(err) => err,
         };
-        f.write_str(&diagnostic::render(error, Locale::Vietnamese))
+        f.write_str(&diagnostic::render(error, crate::i18n::current_locale()))
     }
 }
 

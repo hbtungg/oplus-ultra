@@ -4,7 +4,7 @@
 use crate::cast_input;
 use crate::cast_media::{VideoFrame, frame_channel};
 use crate::cast_session::{self, CastSessionHandle, InputSender};
-use crate::i18n::Locale;
+use crate::i18n;
 use crate::state::{CastEvent, CastPhase};
 use adw::prelude::*;
 use gtk4 as gtk;
@@ -37,9 +37,12 @@ impl CastViewportWindow {
         let (handle, input) = cast_session::start(device_id, evt_tx, frame_tx, input_enabled);
 
         let info_label = gtk::Label::builder()
-            .label(format!("{device_name} — Đang kết nối chiếu màn hình..."))
+            .label(i18n::tr_fmt(
+                "cast.window_connecting",
+                &[("name", &device_name)],
+            ))
             .ellipsize(gtk::pango::EllipsizeMode::End)
-            .css_classes(["caption", "dim-label", "numeric"])
+            .css_classes(["m3-label-md", "m3-on-surface-variant", "m3-numeric"])
             .build();
 
         let header = adw::HeaderBar::builder()
@@ -47,16 +50,18 @@ impl CastViewportWindow {
             .build();
 
         let nav_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        for (icon, tip, keycode) in [
-            ("go-previous-symbolic", "Quay lại (Alt+Left)", 4u32),
-            ("go-home-symbolic", "Màn hình chính (Alt+H)", 3u32),
-            ("view-grid-symbolic", "Ứng dụng gần đây (Alt+R)", 187u32),
-            ("audio-volume-low-symbolic", "Giảm âm lượng (Ctrl+Down)", 25u32),
-            ("audio-volume-high-symbolic", "Tăng âm lượng (Ctrl+Up)", 24u32),
-            ("system-lock-screen-symbolic", "Khóa màn hình (Ctrl+Shift+L)", 26u32),
+        nav_box.add_css_class("m3-cast-toolbar");
+        for (icon, tip_key, keycode) in [
+            ("go-previous-symbolic", "cast.tip_back", 4u32),
+            ("go-home-symbolic", "cast.tip_home", 3u32),
+            ("view-grid-symbolic", "cast.tip_recents", 187u32),
+            ("audio-volume-low-symbolic", "cast.tip_vol_down", 25u32),
+            ("audio-volume-high-symbolic", "cast.tip_vol_up", 24u32),
+            ("system-lock-screen-symbolic", "cast.tip_lock", 26u32),
         ] {
             let btn = gtk::Button::from_icon_name(icon);
-            btn.set_tooltip_text(Some(tip));
+            btn.add_css_class("m3-icon-tonal-btn");
+            btn.set_tooltip_text(Some(i18n::tr(tip_key)));
             let inp = input.clone();
             btn.connect_clicked(move |_| {
                 let _ = inp.send(cast_input::key(keycode, 0, true));
@@ -68,8 +73,9 @@ impl CastViewportWindow {
 
         let pause_btn = gtk::ToggleButton::builder()
             .icon_name("input-mouse-symbolic")
-            .tooltip_text("Tạm dừng / Bật điều khiển chuột phím")
+            .tooltip_text(i18n::tr("cast.tip_toggle_input"))
             .active(input_enabled)
+            .css_classes(["m3-icon-toggle-btn"])
             .build();
         {
             let inp = input.clone();
@@ -93,7 +99,7 @@ impl CastViewportWindow {
 
         let window = adw::Window::builder()
             .transient_for(parent)
-            .title(format!("Chiếu màn hình — {device_name}"))
+            .title(i18n::tr_fmt("cast.window_title", &[("name", &device_name)]))
             .default_width(420)
             .default_height(860)
             .content(&toolbar_view)
@@ -281,17 +287,17 @@ impl CastViewportWindow {
             while let Ok(ev) = ui_evt_rx.try_recv() {
                 match ev {
                     CastEvent::Phase(phase) => {
-                        let text = match phase {
-                            CastPhase::Idle => "Sẵn sàng",
-                            CastPhase::Probing => "Đang kiểm tra VA-API / PipeWire...",
-                            CastPhase::Starting => "Đang khởi động phiên chiếu...",
-                            CastPhase::Waiting => "Chờ xác nhận trên điện thoại...",
-                            CastPhase::Negotiating => "Đang thiết lập WebRTC...",
-                            CastPhase::Displaying => "Đang chiếu trực tiếp",
-                            CastPhase::Stopping => "Đang dừng...",
-                            CastPhase::Failed => "Chiếu màn hình thất bại",
+                        let key = match phase {
+                            CastPhase::Idle => "cast.phase_idle",
+                            CastPhase::Probing => "cast.phase_probing",
+                            CastPhase::Starting => "cast.phase_starting",
+                            CastPhase::Waiting => "cast.phase_waiting",
+                            CastPhase::Negotiating => "cast.phase_negotiating",
+                            CastPhase::Displaying => "cast.phase_displaying",
+                            CastPhase::Stopping => "cast.phase_stopping",
+                            CastPhase::Failed => "cast.phase_failed",
                         };
-                        lbl_ref.set_label(&format!("{dev_name_ref} — {text}"));
+                        lbl_ref.set_label(&format!("{dev_name_ref} — {}", i18n::tr(key)));
                     }
                     CastEvent::Displaying { width, height } => {
                         *dims_ref.borrow_mut() = (width, height);
@@ -303,10 +309,17 @@ impl CastViewportWindow {
                         lbl_ref.set_label(&format!("{dev_name_ref}  •  {width}×{height}"));
                     }
                     CastEvent::Error(msg) => {
-                        lbl_ref.set_label(&format!("Lỗi: {}", msg.render(Locale::Vietnamese)));
+                        let rendered = msg.render(i18n::current_locale());
+                        lbl_ref.set_label(&i18n::tr_fmt(
+                            "cast.window_error",
+                            &[("detail", &rendered)],
+                        ));
                     }
                     CastEvent::Closed => {
-                        lbl_ref.set_label(&format!("{dev_name_ref} — Phiên chiếu đã kết thúc"));
+                        lbl_ref.set_label(&i18n::tr_fmt(
+                            "cast.window_ended",
+                            &[("name", &dev_name_ref)],
+                        ));
                     }
                 }
             }
