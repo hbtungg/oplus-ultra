@@ -10,8 +10,8 @@
 
 Clean-room Rust daemon and native GTK4 + Libadwaita (Material 3 Expressive) client for OPPO and OnePlus (ColorOS / OxygenOS) continuity on Linux Wayland.
 
-[![Release](https://img.shields.io/github/v/release/hbtungg/oplus-ultra?style=flat-square&label=release&color=334155&labelColor=0f172a)](https://github.com/hbtungg/oplus-ultra/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/hbtungg/oplus-ultra/ci.yml?style=flat-square&label=ci&color=334155&labelColor=0f172a)](https://github.com/hbtungg/oplus-ultra/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ruyan-lyu/oplus-ultra?style=flat-square&label=release&color=334155&labelColor=0f172a)](https://github.com/ruyan-lyu/oplus-ultra/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/ruyan-lyu/oplus-ultra/ci.yml?style=flat-square&label=ci&color=334155&labelColor=0f172a)](https://github.com/ruyan-lyu/oplus-ultra/actions/workflows/ci.yml)
 [![Rust 2024](https://img.shields.io/badge/rust-2024-334155?style=flat-square&labelColor=0f172a)](./Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-334155?style=flat-square&labelColor=0f172a)](./LICENSE)
 
@@ -111,7 +111,7 @@ The desktop client (`oplus-ultra-gui`) is built on GTK4 + Libadwaita with a dedi
 
 ```bash
 sudo pacman -S --needed base-devel pkgconf rust gtk4 libadwaita ffmpeg pipewire libopus bluez-utils wl-clipboard curl tar
-git clone https://github.com/hbtungg/oplus-ultra.git
+git clone https://github.com/ruyan-lyu/oplus-ultra.git
 cd oplus-ultra
 ./scripts/install.sh
 ```
@@ -138,7 +138,7 @@ sudo dnf install -y \
 ```
 
 **Prebuilt `x86_64` tarball (verify `SHA256SUMS` before extracting):**
-Download the latest release archive and `SHA256SUMS` from [GitHub Releases](https://github.com/hbtungg/oplus-ultra/releases/latest), then run:
+Download the latest release archive and `SHA256SUMS` from [GitHub Releases](https://github.com/ruyan-lyu/oplus-ultra/releases/latest), then run:
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
 tar -xzf oplus-ultra-*-linux-x86_64.tar.gz

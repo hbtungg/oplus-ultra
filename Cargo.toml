@@ -10,8 +10,8 @@ members = [
 version = "1.1.0"
 edition = "2024"
 license = "MIT"
-authors = ["hbtungg"]
-repository = "https://github.com/hbtungg/oplus-ultra"
+authors = ["ruyan-lyu"]
+repository = "https://github.com/ruyan-lyu/oplus-ultra"
 
 [workspace.dependencies]
 aes-gcm = "0.10"

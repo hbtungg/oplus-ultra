@@ -115,7 +115,7 @@ fn parse_databus_clipboard_otp_call_and_relay_fixtures() {
         relay_env.parse_event().expect("relay event"),
         DataBusEvent::AppRelay {
             title: "GitHub - oplus-ultra".into(),
-            url: "https://github.com/hbtungg/oplus-ultra".into(),
+            url: "https://github.com/ruyan-lyu/oplus-ultra".into(),
             package_name: Some("com.android.chrome".into()),
         }
     );

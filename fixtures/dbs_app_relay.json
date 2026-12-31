@@ -5,5 +5,5 @@
   },
   "dbs_msg_type": "msg_normal_topic_data",
   "dbs_msg_encrypt": 0,
-  "dbs_msg_payload": "{\"key\":\"Notice_AppRelay\",\"value\":{\"title\":\"GitHub - oplus-ultra\",\"url\":\"https://github.com/hbtungg/oplus-ultra\",\"packageName\":\"com.android.chrome\"}}"
+  "dbs_msg_payload": "{\"key\":\"Notice_AppRelay\",\"value\":{\"title\":\"GitHub - oplus-ultra\",\"url\":\"https://github.com/ruyan-lyu/oplus-ultra\",\"packageName\":\"com.android.chrome\"}}"
 }

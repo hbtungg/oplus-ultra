@@ -27,7 +27,7 @@ use crate::state::AppState;
 /// `OPLUS_ULTRA_REPO` or at runtime via `OPLUS_ULTRA_REPO` env var.
 pub const DEFAULT_GITHUB_REPO: &str = match option_env!("OPLUS_ULTRA_REPO") {
     Some(repo) => repo,
-    None => "hbtungg/oplus-ultra",
+    None => "ruyan-lyu/oplus-ultra",
 };
 
 const STARTUP_CHECK_DELAY: Duration = Duration::from_secs(25);
@@ -923,7 +923,7 @@ mod tests {
         let json = r####"{
             "tag_name": "v1.2.0",
             "body": "### What's New\n- Auto-connect\n- Self-updater",
-            "html_url": "https://github.com/hbtungg/oplus-ultra/releases/tag/v1.2.0",
+            "html_url": "https://github.com/ruyan-lyu/oplus-ultra/releases/tag/v1.2.0",
             "assets": [
                 {
                     "name": "oplus-ultra-1.2.0-linux-x86_64.tar.gz",
