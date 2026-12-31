@@ -18,12 +18,50 @@ window.background {
 }
 
 window.cast-window {
-    background-color: @m3_cast_backdrop;
+    background-color: #000000;
 }
 
-window.cast-window headerbar {
-    background-color: @m3_surface_container_low;
-    color: @m3_on_surface;
+window.cast-window .cast-hud-pill {
+    background-color: alpha(#0b0d14, 0.78);
+    border: 1px solid alpha(#ffffff, 0.14);
+    border-radius: 9999px;
+    padding: 4px 6px;
+    box-shadow: 0 6px 20px alpha(#000000, 0.45);
+}
+
+window.cast-window .cast-hud-title {
+    color: alpha(#ffffff, 0.92);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0 6px 0 10px;
+}
+
+window.cast-window .cast-hud-btn {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 9999px;
+    background-color: transparent;
+    background-image: none;
+    color: alpha(#ffffff, 0.88);
+    border: none;
+    box-shadow: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+window.cast-window .cast-hud-btn:hover {
+    background-color: alpha(#ffffff, 0.16);
+    color: #ffffff;
+}
+
+window.cast-window .cast-hud-toggle:checked {
+    background-color: alpha(@m3_primary, 0.90);
+    color: @m3_on_primary;
+}
+
+window.cast-window .cast-hud-close:hover {
+    background-color: alpha(#ef4444, 0.88);
+    color: #ffffff;
 }
 
 overlay-split-view > .sidebar-pane,
@@ -1059,13 +1097,19 @@ preferencesgroup > box > box > label.heading {
     font-weight: 600;
 }
 
+flowbox.gallery-grid > flowboxchild {
+    padding: 0;
+    border-radius: 16px;
+    background-color: transparent;
+}
+
 .gallery-tile {
     padding: 0;
 }
 
 .gallery-thumb {
     background-color: @m3_surface_container;
-    border: none;
+    border: 1px solid alpha(@m3_outline_variant, 0.35);
     border-radius: 16px;
     transition: transform 200ms cubic-bezier(0.2, 1.25, 0.35, 1.0),
                 border-radius 200ms cubic-bezier(0.2, 1.25, 0.35, 1.0),

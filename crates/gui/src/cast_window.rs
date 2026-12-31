@@ -10,7 +10,7 @@ use adw::prelude::*;
 use gtk4 as gtk;
 use gtk4::{gdk, glib};
 use libadwaita as adw;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc as std_mpsc;
@@ -42,15 +42,53 @@ impl CastViewportWindow {
                 &[("name", &device_name)],
             ))
             .ellipsize(gtk::pango::EllipsizeMode::End)
-            .css_classes(["m3-label-md", "m3-on-surface-variant", "m3-numeric"])
+            .css_classes(["cast-hud-title", "m3-numeric"])
             .build();
 
-        let header = adw::HeaderBar::builder()
-            .title_widget(&info_label)
+        let pause_btn = gtk::ToggleButton::builder()
+            .icon_name("input-mouse-symbolic")
+            .tooltip_text(i18n::tr("cast.tip_toggle_input"))
+            .active(input_enabled)
+            .css_classes(["cast-hud-btn", "cast-hud-toggle"])
+            .build();
+        {
+            let inp = input.clone();
+            pause_btn.connect_toggled(move |b| {
+                inp.set_preference(b.is_active());
+            });
+        }
+
+        let close_btn = gtk::Button::builder()
+            .icon_name("window-close-symbolic")
+            .css_classes(["cast-hud-btn", "cast-hud-close"])
             .build();
 
+        let top_pill = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        top_pill.add_css_class("cast-hud-pill");
+        top_pill.set_halign(gtk::Align::Center);
+        top_pill.append(&info_label);
+        top_pill.append(&pause_btn);
+        top_pill.append(&close_btn);
+
+        let top_handle = gtk::WindowHandle::new();
+        top_handle.set_child(Some(&top_pill));
+
+        let top_revealer = gtk::Revealer::builder()
+            .transition_type(gtk::RevealerTransitionType::SlideDown)
+            .transition_duration(180)
+            .reveal_child(true)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Start)
+            .margin_top(10)
+            .margin_start(10)
+            .margin_end(10)
+            .child(&top_handle)
+            .build();
+
+        // Compact floating glass pill for phone navigation controls (hover-revealed at bottom edge).
         let nav_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        nav_box.add_css_class("m3-cast-toolbar");
+        nav_box.add_css_class("cast-hud-pill");
+        nav_box.set_halign(gtk::Align::Center);
         for (icon, tip_key, keycode) in [
             ("go-previous-symbolic", "cast.tip_back", 4u32),
             ("go-home-symbolic", "cast.tip_home", 3u32),
@@ -60,7 +98,7 @@ impl CastViewportWindow {
             ("system-lock-screen-symbolic", "cast.tip_lock", 26u32),
         ] {
             let btn = gtk::Button::from_icon_name(icon);
-            btn.add_css_class("m3-icon-tonal-btn");
+            btn.add_css_class("cast-hud-btn");
             btn.set_tooltip_text(Some(i18n::tr(tip_key)));
             let inp = input.clone();
             btn.connect_clicked(move |_| {
@@ -69,21 +107,16 @@ impl CastViewportWindow {
             });
             nav_box.append(&btn);
         }
-        header.pack_start(&nav_box);
 
-        let pause_btn = gtk::ToggleButton::builder()
-            .icon_name("input-mouse-symbolic")
-            .tooltip_text(i18n::tr("cast.tip_toggle_input"))
-            .active(input_enabled)
-            .css_classes(["m3-icon-toggle-btn"])
+        let bottom_revealer = gtk::Revealer::builder()
+            .transition_type(gtk::RevealerTransitionType::SlideUp)
+            .transition_duration(180)
+            .reveal_child(true)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::End)
+            .margin_bottom(12)
+            .child(&nav_box)
             .build();
-        {
-            let inp = input.clone();
-            pause_btn.connect_toggled(move |b| {
-                inp.set_preference(b.is_active());
-            });
-        }
-        header.pack_end(&pause_btn);
 
         let picture = gtk::Picture::builder()
             .content_fit(gtk::ContentFit::Contain)
@@ -93,18 +126,66 @@ impl CastViewportWindow {
             .focusable(true)
             .build();
 
-        let toolbar_view = adw::ToolbarView::new();
-        toolbar_view.add_top_bar(&header);
-        toolbar_view.set_content(Some(&picture));
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(&picture));
+        overlay.add_overlay(&top_revealer);
+        overlay.add_overlay(&bottom_revealer);
 
         let window = adw::Window::builder()
             .transient_for(parent)
             .title(i18n::tr_fmt("cast.window_title", &[("name", &device_name)]))
-            .default_width(420)
-            .default_height(860)
-            .content(&toolbar_view)
+            .default_width(380)
+            .default_height(840)
+            .content(&overlay)
             .build();
         window.add_css_class("cast-window");
+
+        {
+            let win_close = window.downgrade();
+            close_btn.connect_clicked(move |_| {
+                if let Some(w) = win_close.upgrade() {
+                    w.close();
+                }
+            });
+        }
+
+        // Hover-reveal floating HUD pills only at the top/bottom edges once streaming,
+        // keeping the entire phone screen borderless and unobstructed.
+        let hud_pinned = Rc::new(Cell::new(true));
+        let hud_motion = gtk::EventControllerMotion::new();
+        {
+            let pinned = Rc::clone(&hud_pinned);
+            let top_rev = top_revealer.clone();
+            let bot_rev = bottom_revealer.clone();
+            let ov = overlay.clone();
+            hud_motion.connect_motion(move |_, _x, y| {
+                if pinned.get() {
+                    top_rev.set_reveal_child(true);
+                    bot_rev.set_reveal_child(true);
+                    return;
+                }
+                let h = ov.height() as f64;
+                if h <= 0.0 {
+                    return;
+                }
+                let top_zone = if top_rev.reveals_child() { 60.0 } else { 36.0 };
+                let bot_zone = if bot_rev.reveals_child() { 64.0 } else { 28.0 };
+                top_rev.set_reveal_child(y <= top_zone);
+                bot_rev.set_reveal_child(y >= (h - bot_zone));
+            });
+        }
+        {
+            let pinned = Rc::clone(&hud_pinned);
+            let top_rev = top_revealer.clone();
+            let bot_rev = bottom_revealer.clone();
+            hud_motion.connect_leave(move |_| {
+                if !pinned.get() {
+                    top_rev.set_reveal_child(false);
+                    bot_rev.set_reveal_child(false);
+                }
+            });
+        }
+        overlay.add_controller(hud_motion);
 
         let frame_dims = Rc::new(RefCell::new((1080u32, 2400u32)));
 
@@ -253,12 +334,47 @@ impl CastViewportWindow {
         let weak_win = window.downgrade();
         let pic_ref = picture.clone();
         let lbl_ref = info_label.clone();
+        let top_rev_ref = top_revealer.clone();
+        let bot_rev_ref = bottom_revealer.clone();
+        let pinned_ref = Rc::clone(&hud_pinned);
         let dims_ref = Rc::clone(&frame_dims);
         let fitted_dims: Rc<RefCell<Option<(u32, u32)>>> = Rc::new(RefCell::new(None));
+        let snap_gen = Rc::new(Cell::new(0u64));
         let dev_name_ref = device_name.clone();
         glib::timeout_add_local(Duration::from_millis(8), move || {
             let Some(win) = weak_win.upgrade() else {
                 return glib::ControlFlow::Break;
+            };
+            let maybe_snap = |w: u32, h: u32| {
+                if w == 0 || h == 0 || *fitted_dims.borrow() == Some((w, h)) {
+                    return;
+                }
+                *fitted_dims.borrow_mut() = Some((w, h));
+                let (win_w, win_h) = fit_cast_window_size(w, h);
+                // On Wayland/Hyprland (especially with `persistent_size = true`),
+                // `set_default_size()` alone is ignored on already-mapped resizable windows.
+                // Temporarily locking `resizable = false` with an exact `picture` size request
+                // emits `xdg_toplevel.set_min_size == set_max_size`, forcing an exact snap,
+                // then unlocks resizing so the user can still drag-resize afterward.
+                pic_ref.set_size_request(win_w, win_h);
+                win.set_default_size(win_w, win_h);
+                win.set_resizable(false);
+                let seq = snap_gen.get().wrapping_add(1);
+                snap_gen.set(seq);
+                let win_u = win.downgrade();
+                let pic_u = pic_ref.downgrade();
+                let gen_ref = Rc::clone(&snap_gen);
+                glib::timeout_add_local_once(Duration::from_millis(160), move || {
+                    if gen_ref.get() != seq {
+                        return;
+                    }
+                    if let Some(p) = pic_u.upgrade() {
+                        p.set_size_request(-1, -1);
+                    }
+                    if let Some(w) = win_u.upgrade() {
+                        w.set_resizable(true);
+                    }
+                });
             };
             let mut latest = None;
             while let Ok(frame) = ui_frame_rx.try_recv() {
@@ -268,10 +384,22 @@ impl CastViewportWindow {
                 let w = frame.width;
                 let h = frame.height;
                 *dims_ref.borrow_mut() = (w, h);
-                if *fitted_dims.borrow() != Some((w, h)) && w > 0 && h > 0 {
-                    *fitted_dims.borrow_mut() = Some((w, h));
-                    let (win_w, win_h) = fit_cast_window_size(w, h);
-                    win.set_default_size(win_w, win_h);
+                maybe_snap(w, h);
+                if pinned_ref.get() {
+                    pinned_ref.set(false);
+                    let top_u = top_rev_ref.downgrade();
+                    let bot_u = bot_rev_ref.downgrade();
+                    let pin_u = Rc::clone(&pinned_ref);
+                    glib::timeout_add_local_once(Duration::from_millis(1400), move || {
+                        if !pin_u.get() {
+                            if let Some(r) = top_u.upgrade() {
+                                r.set_reveal_child(false);
+                            }
+                            if let Some(r) = bot_u.upgrade() {
+                                r.set_reveal_child(false);
+                            }
+                        }
+                    });
                 }
                 let stride = (w as usize) * 4;
                 let bytes = glib::Bytes::from_owned(frame.data);
@@ -301,14 +429,13 @@ impl CastViewportWindow {
                     }
                     CastEvent::Displaying { width, height } => {
                         *dims_ref.borrow_mut() = (width, height);
-                        if *fitted_dims.borrow() != Some((width, height)) && width > 0 && height > 0 {
-                            *fitted_dims.borrow_mut() = Some((width, height));
-                            let (win_w, win_h) = fit_cast_window_size(width, height);
-                            win.set_default_size(win_w, win_h);
-                        }
-                        lbl_ref.set_label(&format!("{dev_name_ref}  •  {width}×{height}"));
+                        maybe_snap(width, height);
+                        lbl_ref.set_label(&format!("{dev_name_ref} · {width}×{height}"));
                     }
                     CastEvent::Error(msg) => {
+                        pinned_ref.set(true);
+                        top_rev_ref.set_reveal_child(true);
+                        bot_rev_ref.set_reveal_child(true);
                         let rendered = msg.render(i18n::current_locale());
                         lbl_ref.set_label(&i18n::tr_fmt(
                             "cast.window_error",
@@ -316,6 +443,9 @@ impl CastViewportWindow {
                         ));
                     }
                     CastEvent::Closed => {
+                        pinned_ref.set(true);
+                        top_rev_ref.set_reveal_child(true);
+                        bot_rev_ref.set_reveal_child(true);
                         lbl_ref.set_label(&i18n::tr_fmt(
                             "cast.window_ended",
                             &[("name", &dev_name_ref)],
@@ -353,21 +483,21 @@ impl CastViewportWindow {
 }
 
 fn fit_cast_window_size(phone_w: u32, phone_h: u32) -> (i32, i32) {
-    const HEADER_H: f64 = 46.0;
     let pw = phone_w.max(1) as f64;
     let ph = phone_h.max(1) as f64;
-    let (target_w, target_h) = if ph >= pw {
-        // Portrait phone: target comfortable 820px video height, exact aspect-fit width.
-        let vh = 820.0;
-        let vw = (vh * (pw / ph)).round().clamp(300.0, 600.0);
-        (vw, (vw * (ph / pw)).round() + HEADER_H)
+    let (win_w, win_h) = if ph >= pw {
+        // Portrait borderless phone: target ~840px height on 1080p displays,
+        // exact phone aspect ratio edge-to-edge (zero chrome overhead).
+        let vh = 840.0;
+        let vw = (vh * (pw / ph)).round().clamp(260.0, 600.0);
+        (vw, (vw * (ph / pw)).round())
     } else {
-        // Landscape phone: target comfortable 920px video width, exact aspect-fit height.
-        let vw = 920.0;
+        // Landscape borderless phone: target comfortable 960px width, exact aspect-fit height.
+        let vw = 960.0;
         let vh = (vw * (ph / pw)).round().clamp(300.0, 760.0);
-        (vw, vh + HEADER_H)
+        ((vh * (pw / ph)).round(), vh)
     };
-    (target_w as i32, target_h as i32)
+    (win_w as i32, win_h as i32)
 }
 
 fn map_widget_to_phone(
@@ -404,5 +534,25 @@ fn keyval_to_cast_name(keyval: gdk::Key) -> String {
             .to_unicode()
             .map(|c| c.to_ascii_lowercase().to_string())
             .unwrap_or_else(|| other.name().map(|s| s.to_ascii_lowercase()).unwrap_or_default()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn portrait_window_matches_phone_aspect_without_pillarboxes() {
+        let (win_w, win_h) = fit_cast_window_size(708, 1560);
+        let expected_h = ((win_w as f64) * (1560.0 / 708.0)).round() as i32;
+        assert!((win_h - expected_h).abs() <= 1, "win=({win_w},{win_h})");
+        assert!(win_w <= 400 && win_h <= 860, "got ({win_w},{win_h})");
+    }
+
+    #[test]
+    fn landscape_window_matches_phone_aspect() {
+        let (win_w, win_h) = fit_cast_window_size(1560, 708);
+        let expected_w = ((win_h as f64) * (1560.0 / 708.0)).round() as i32;
+        assert!((win_w - expected_w).abs() <= 1, "win=({win_w},{win_h})");
     }
 }

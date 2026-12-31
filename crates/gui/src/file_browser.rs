@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc as std_mpsc;
 
-const TILE_SIZE: i32 = 160;
+const TILE_MIN_SIZE: i32 = 128;
 const CATEGORY_KEYS: [&str; 7] = [
     "files.cat_albums",
     "files.cat_recent",
@@ -435,16 +435,17 @@ impl FileBrowserView {
         selection_bar.append(&btn_batch_dl);
         root.append(&selection_bar);
 
-        // 4. Responsive Square Photo Gallery Grid (cleanly packs 2..12 columns on resize).
+        // 4. Responsive Square Photo Gallery Grid (cleanly packs 3..8 columns on resize).
         let grid_box = gtk::FlowBox::builder()
             .selection_mode(gtk::SelectionMode::None)
-            .column_spacing(16)
-            .row_spacing(18)
-            .min_children_per_line(2)
-            .max_children_per_line(12)
+            .column_spacing(14)
+            .row_spacing(16)
+            .min_children_per_line(3)
+            .max_children_per_line(8)
             .homogeneous(true)
             .halign(gtk::Align::Fill)
             .valign(gtk::Align::Start)
+            .css_classes(["gallery-grid"])
             .build();
 
         let list_box = gtk::ListBox::builder()
@@ -1038,33 +1039,36 @@ impl FileBrowserView {
             if grid_mode {
                 let tile = gtk::Box::new(gtk::Orientation::Vertical, 6);
                 tile.add_css_class("gallery-tile");
-                tile.set_size_request(TILE_SIZE, -1);
-                tile.set_halign(gtk::Align::Start);
+                tile.set_size_request(TILE_MIN_SIZE, -1);
+                tile.set_halign(gtk::Align::Fill);
                 tile.set_valign(gtk::Align::Start);
-                tile.set_hexpand(false);
+                tile.set_hexpand(true);
                 tile.set_vexpand(false);
 
-                // AspectFrame enforces an exact 1:1 square regardless of FlowBox column width.
+                // AspectFrame fills 100% of the FlowBox column width while enforcing a strict 1:1 square.
                 let aspect = gtk::AspectFrame::new(0.5, 0.5, 1.0, false);
-                aspect.set_size_request(TILE_SIZE, TILE_SIZE);
-                aspect.set_halign(gtk::Align::Center);
+                aspect.set_size_request(TILE_MIN_SIZE, TILE_MIN_SIZE);
+                aspect.set_halign(gtk::Align::Fill);
                 aspect.set_valign(gtk::Align::Start);
-                aspect.set_hexpand(false);
+                aspect.set_hexpand(true);
                 aspect.set_vexpand(false);
 
                 let thumb_frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
                 thumb_frame.add_css_class("gallery-thumb");
                 thumb_frame.set_overflow(gtk::Overflow::Hidden);
-                thumb_frame.set_size_request(TILE_SIZE, TILE_SIZE);
+                thumb_frame.set_hexpand(true);
+                thumb_frame.set_vexpand(true);
+                thumb_frame.set_cursor_from_name(Some("pointer"));
 
                 let overlay = gtk::Overlay::new();
-                overlay.set_size_request(TILE_SIZE, TILE_SIZE);
+                overlay.set_hexpand(true);
+                overlay.set_vexpand(true);
 
                 let pic = gtk::Picture::builder()
                     .content_fit(gtk::ContentFit::Cover)
                     .can_shrink(true)
-                    .width_request(TILE_SIZE)
-                    .height_request(TILE_SIZE)
+                    .hexpand(true)
+                    .vexpand(true)
                     .build();
                 overlay.set_child(Some(&pic));
 
@@ -1245,14 +1249,15 @@ impl FileBrowserView {
                 thumb_frame.append(&overlay);
                 aspect.set_child(Some(&thumb_frame));
 
-                let caption_box = gtk::Box::new(gtk::Orientation::Vertical, 1);
-                caption_box.set_margin_start(2);
-                caption_box.set_margin_end(2);
+                let caption_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+                caption_box.set_margin_start(4);
+                caption_box.set_margin_end(4);
+                caption_box.set_hexpand(true);
                 let lbl = gtk::Label::builder()
                     .label(&item.name)
                     .xalign(0.0)
                     .ellipsize(gtk::pango::EllipsizeMode::End)
-                    .max_width_chars(18)
+                    .hexpand(true)
                     .css_classes([if is_album {
                         "gallery-album-title"
                     } else {
@@ -1263,7 +1268,7 @@ impl FileBrowserView {
                     .label(&subtitle_text)
                     .xalign(0.0)
                     .ellipsize(gtk::pango::EllipsizeMode::End)
-                    .max_width_chars(18)
+                    .hexpand(true)
                     .css_classes(["m3-body-sm", "m3-on-surface-variant", "m3-numeric"])
                     .build();
                 caption_box.append(&lbl);
