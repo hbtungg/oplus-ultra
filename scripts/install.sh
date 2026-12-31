@@ -10,7 +10,7 @@ BIN_DIR="${HOME}/.local/bin"
 APP_DIR="${HOME}/.local/share/applications"
 ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
-APP_ID="io.github.hbtungg.OplusUltra"
+APP_ID="io.github.ruyan_lyu.OplusUltra"
 SERVICE_NAME="oplus-ultra.service"
 
 NO_BUILD=0

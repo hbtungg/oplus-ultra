@@ -17,7 +17,7 @@ mod imp {
 
     use crate::state::AppState;
 
-    const APP_ICON_NAME: &str = "io.github.hbtungg.OplusUltra";
+    const APP_ICON_NAME: &str = "io.github.ruyan_lyu.OplusUltra";
     const MENU_PATH: &str = "/MenuBar";
 
     const ID_OPEN: i32 = 1;

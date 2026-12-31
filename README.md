@@ -145,8 +145,8 @@ tar -xzf oplus-ultra-*-linux-x86_64.tar.gz
 cd oplus-ultra-*-linux-x86_64
 install -Dm755 oplus-ultra-daemon ~/.local/bin/oplus-ultra-daemon
 install -Dm755 oplus-ultra-gui ~/.local/bin/oplus-ultra-gui
-install -Dm644 io.github.hbtungg.OplusUltra.svg ~/.local/share/icons/hicolor/scalable/apps/io.github.hbtungg.OplusUltra.svg
-install -Dm644 io.github.hbtungg.OplusUltra.desktop ~/.local/share/applications/io.github.hbtungg.OplusUltra.desktop
+install -Dm644 io.github.ruyan_lyu.OplusUltra.svg ~/.local/share/icons/hicolor/scalable/apps/io.github.ruyan_lyu.OplusUltra.svg
+install -Dm644 io.github.ruyan_lyu.OplusUltra.desktop ~/.local/share/applications/io.github.ruyan_lyu.OplusUltra.desktop
 install -Dm644 oplus-ultra.service ~/.config/systemd/user/oplus-ultra.service
 systemctl --user daemon-reload && systemctl --user enable --now oplus-ultra.service
 ```

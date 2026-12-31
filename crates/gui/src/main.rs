@@ -44,7 +44,7 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::UnixStream;
 
-const APP_ID: &str = "io.github.hbtungg.OplusUltra";
+const APP_ID: &str = "io.github.ruyan_lyu.OplusUltra";
 
 pub static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
     tokio::runtime::Builder::new_multi_thread()
@@ -2926,7 +2926,7 @@ fn read_wayland_clipboard_png() -> Result<PathBuf, String> {
     Ok(path)
 }
 
-const BRAND_LOGO_SVG: &[u8] = include_bytes!("../../../assets/icons/io.github.hbtungg.OplusUltra.svg");
+const BRAND_LOGO_SVG: &[u8] = include_bytes!("../../../assets/icons/io.github.ruyan_lyu.OplusUltra.svg");
 
 fn build_brand_logo(size: i32) -> gtk::Image {
     let img = gtk::Image::new();

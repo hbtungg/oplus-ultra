@@ -52,8 +52,8 @@ jobs:
           mkdir -p "dist/${PKG_DIR}"
           install -m 0755 target/release/oplus-ultra-daemon "dist/${PKG_DIR}/oplus-ultra-daemon"
           install -m 0755 target/release/oplus-ultra-gui "dist/${PKG_DIR}/oplus-ultra-gui"
-          install -m 0644 assets/icons/io.github.hbtungg.OplusUltra.svg "dist/${PKG_DIR}/"
-          install -m 0644 packaging/desktop/io.github.hbtungg.OplusUltra.desktop "dist/${PKG_DIR}/"
+          install -m 0644 assets/icons/io.github.ruyan_lyu.OplusUltra.svg "dist/${PKG_DIR}/"
+          install -m 0644 packaging/desktop/io.github.ruyan_lyu.OplusUltra.desktop "dist/${PKG_DIR}/"
           install -m 0644 packaging/systemd/oplus-ultra.service "dist/${PKG_DIR}/"
           install -m 0644 LICENSE README.md CHANGELOG.md "dist/${PKG_DIR}/"
           (

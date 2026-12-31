@@ -10,7 +10,7 @@ ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/oplus-ultra"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/oplus-ultra"
-APP_ID="io.github.hbtungg.OplusUltra"
+APP_ID="io.github.ruyan_lyu.OplusUltra"
 SERVICE_NAME="oplus-ultra.service"
 
 PURGE_CONFIG=0
