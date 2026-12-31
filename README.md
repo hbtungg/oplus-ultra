@@ -8,14 +8,14 @@
 
 <br />
 
-Clean-room Rust daemon and native GTK4 + Libadwaita client for OPPO and OnePlus (ColorOS / OxygenOS) continuity on Linux Wayland.
+Clean-room Rust daemon and native GTK4 + Libadwaita (Material 3 Expressive) client for OPPO and OnePlus (ColorOS / OxygenOS) continuity on Linux Wayland.
 
 [![Release](https://img.shields.io/github/v/release/hbtungg/oplus-ultra?style=flat-square&label=release&color=334155&labelColor=0f172a)](https://github.com/hbtungg/oplus-ultra/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/hbtungg/oplus-ultra/ci.yml?style=flat-square&label=ci&color=334155&labelColor=0f172a)](https://github.com/hbtungg/oplus-ultra/actions/workflows/ci.yml)
 [![Rust 2024](https://img.shields.io/badge/rust-2024-334155?style=flat-square&labelColor=0f172a)](./Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-334155?style=flat-square&labelColor=0f172a)](./LICENSE)
 
-[Install](#quick-install) · [Architecture](#architecture--media-pipeline) · [Performance](#performance--footprint) · [Security](#usage--security-model) · [Protocol](./docs/protocol/01-discovery-and-transport.md)
+[Install](#quick-install) · [Material 3 UI](#material-3-ui--internationalization) · [Architecture](#architecture--media-pipeline) · [Performance](#performance--footprint) · [Security](#usage--security-model) · [Protocol](./docs/protocol/01-discovery-and-transport.md)
 
 </div>
 
@@ -34,11 +34,22 @@ Most cross-device companions ship an embedded Chromium runtime, rely on software
 
 | Dimension | `oplus-ultra` (Rust + GTK4) | Typical Electron / Wrapper Client |
 | :--- | :--- | :--- |
-| **Runtime** | Native `systemd --user` daemon (`~17 MB` RSS) + GTK4 + Libadwaita UI | Bundled Chromium + Node.js (`150–350+ MB` RSS) |
+| **Runtime** | Native `systemd --user` daemon (`~17 MB` RSS) + Material 3 GTK4/Libadwaita UI | Bundled Chromium + Node.js (`150–350+ MB` RSS) |
 | **Video Decode** | FFmpeg VA-API hardware decode (H.264/H.265) on a dedicated worker thread | Browser/WebView software decode on shared render process |
 | **Audio Path** | Direct PipeWire + Opus (`48 kHz` stereo, `10 ms` quantum, `<= 150 ms` cap) | WebAudio abstraction layered over Pulse/PipeWire bridge |
 | **File Transport** | Direct mTLS HTTPS/WSS (`:46890`) with streaming ZIP / `folder-stream` | Buffered uploads or cloud-assisted transfer relays |
 | **Privacy & Account** | Local LAN / USB only · UKEY2 + KSC pairing · zero vendor cloud login | Account sign-in, telemetry, or external signaling servers |
+
+---
+
+## Material 3 UI & Internationalization
+
+The desktop client (`oplus-ultra-gui`) is built on GTK4 + Libadwaita with a dedicated Material 3 Expressive design system:
+
+- **Dynamic Theme Engine:** Live `Dark` / `Light` / `System` appearance switching paired with 4 curated M3 source palettes (`Periwinkle Indigo`, `Ultra Emerald`, `Orchid Rose`, `Sky Slate`). Runtime token generation emits WCAG-verified 5-level tonal surface containers and GTK 4.14-safe `@define-color` rules, persisted in `$XDG_CONFIG_HOME/oplus-ultra/ui_theme.json`.
+- **Spring-Driven Motion:** Physics-based `adw::SpringAnimation` sliding pills (`SlidingPill`) for sidebar navigation and segmented controls, Shared-Axis page transitions, and staggered card entrances — automatically respecting desktop reduced-motion (`gtk-enable-animations`).
+- **Borderless Screen Cast & Responsive Gallery:** Screen mirroring opens in a borderless viewport with hover-reveal floating HUD pills and automatic portrait/landscape aspect snapping; the OShare gallery adapts cleanly across `3–8` square (`1:1`) columns with off-thread WebP thumbnails.
+- **Live EN / VI Localization:** English default with full Vietnamese support, instant UI hot-reload from Settings (persisted in `ui_language.json`), and localized D-Bus tray menus and tooltips.
 
 ---
 
@@ -73,7 +84,7 @@ Most cross-device companions ship an embedded Chromium runtime, rely on software
 | **PipeWire Audio Ring** | `200 ms` (`9600` frames), cap `<= 150 ms` | Design constant (`crates/gui/native/linux/pipewire_media.c`, `480/48000` `10 ms` quantum) |
 | **RTCP PLI Throttle** | `500 ms` | Design constant (`PLI_MIN_INTERVAL` in `crates/gui/src/cast_media/engine.rs`) |
 | **Live-Edit Debounce** | `~1.5 s` (2 matching stat ticks) | Design constant (`crates/daemon/src/file_share/live_edit.rs`) |
-| **Test Suite & Lint** | `326` PASS · `0` clippy warnings | Measured (`cargo test --workspace` — `30` core-proto in `0.01 s`, `244` daemon, `52` gui; `cargo clippy --workspace --all-targets -- -D warnings`) |
+| **Test Suite & Lint** | `331` PASS · `0` clippy warnings | Measured (`cargo test --workspace` — `30` core-proto in `0.01 s`, `244` daemon, `57` gui; `cargo clippy --workspace --all-targets -- -D warnings`) |
 
 ---
 
@@ -82,10 +93,10 @@ Most cross-device companions ship an embedded Chromium runtime, rely on software
 | Subsystem | Implemented Behavior |
 | :--- | :--- |
 | **Discovery & Auto-Connect** | LAN SDP, BLE discovery, and USB ADB tunnel; startup auto-connect combines preloaded KSC keys, `last_ip` fast-dial, and SDP fallback while respecting manual disconnect |
-| **Screen Mirroring & Input** | WebRTC (`str0m`) H.264/H.265 VA-API decode, PipeWire Opus audio, automatic portrait/landscape aspect snapping, and UIBC touch/mouse/keyboard input over SCTP `OdmfDataChannel` |
-| **OShare & Photo Gallery** | Phone storage and album browser with off-thread WebP thumbnails, drag-and-drop PC → Phone streaming, instant Phone → PC receiving, and Live-Edit sync-back |
+| **Screen Mirroring & Input** | WebRTC (`str0m`) H.264/H.265 VA-API decode, PipeWire Opus audio, borderless viewport with hover-reveal HUD pills, automatic portrait/landscape aspect snapping, and UIBC touch/mouse/keyboard input over SCTP `OdmfDataChannel` |
+| **OShare & Photo Gallery** | Phone storage and responsive `1:1` square album/photo gallery (`3–8` columns) with off-thread WebP thumbnails, drag-and-drop PC → Phone streaming, instant Phone → PC receiving, and Live-Edit sync-back |
 | **DataBus Continuity** | Bidirectional Wayland clipboard (`wl-clipboard-rs`), desktop notifications with Smart OTP extraction, incoming call status, and app relay events |
-| **Desktop Integration** | Native GTK4 + Libadwaita UI, single-instance focus, D-Bus StatusNotifierItem + DBusMenu tray (Waybar / KDE / GNOME), and SemVer 2.0 self-updater with `.bak` rollback |
+| **Desktop Integration** | Material 3 Expressive GTK4 + Libadwaita UI (Dark/Light/System, 4 palettes, spring motion, live EN/VI i18n), single-instance focus, localized D-Bus StatusNotifierItem + DBusMenu tray (Waybar / KDE / GNOME), and SemVer 2.0 self-updater with `.bak` rollback |
 
 **Known Limitations & Non-Goals:**
 - Targets Linux Wayland desktops (tested on Arch/CachyOS + Hyprland); X11 is best-effort and not the primary target.
@@ -174,7 +185,7 @@ oplus-ultra-daemon --ctl apply_update           # Verify SHA256SUMS & atomic bin
 | :--- | :--- |
 | [`crates/core-proto`](./crates/core-proto) | Zero-I/O protocol framing, state machines, UKEY2/SCP/Panta/DBR/OShare/Cast codecs, fixture tests (`30` tests) |
 | [`crates/daemon`](./crates/daemon) | `oplus-ultra-daemon` — discovery, auto-connect, DataBus, OShare, Live-Edit, UDS IPC, `--ctl` CLI, SNI tray, self-updater (`244` tests) |
-| [`crates/gui`](./crates/gui) | `oplus-ultra-gui` — GTK4 + Libadwaita UI, `str0m` dual-peer WebRTC, FFmpeg VA-API, PipeWire Opus, UIBC input (`52` tests) |
+| [`crates/gui`](./crates/gui) | `oplus-ultra-gui` — Material 3 GTK4 + Libadwaita UI (dynamic themes, spring motion, EN/VI i18n), borderless cast viewport, `str0m` dual-peer WebRTC, FFmpeg VA-API, PipeWire Opus, UIBC input (`57` tests) |
 
 Protocol documentation lives in [`docs/protocol/`](./docs/protocol/01-discovery-and-transport.md).
 
@@ -194,7 +205,7 @@ OPLUS_VAAPI_DEVICE=/dev/dri/renderD128 oplus-ultra-gui
 
 ### Optional Hyprland Window Rules
 
-Include [`packaging/hyprland/oplus-ultra.conf`](./packaging/hyprland/oplus-ultra.conf) in `~/.config/hypr/hyprland.conf` for floating centered window sizing.
+Include [`packaging/hyprland/oplus-ultra.conf`](./packaging/hyprland/oplus-ultra.conf) in `~/.config/hypr/hyprland.conf` for floating centered main window sizing and borderless Screen Cast rules (locked phone aspect ratio + opaque video override).
 
 ### Uninstall
 

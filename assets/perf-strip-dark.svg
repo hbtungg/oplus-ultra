@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-labelledby="perf-title perf-desc">
   <title id="perf-title">oplus-ultra Verified Runtime and Architecture Telemetry</title>
-  <desc id="perf-desc">Five verified metrics: live daemon RSS around 17 MB, 7.7 MB daemon and 13 MB GUI stripped release binaries, PipeWire Opus audio latency capped at 150 ms, VA-API hardware decode with 500 ms PLI throttle, and 326 passing tests with 0 clippy warnings.</desc>
+  <desc id="perf-desc">Five verified metrics: live daemon RSS around 17 MB, 7.7 MB daemon and 13 MB GUI stripped release binaries, PipeWire Opus audio latency capped at 150 ms, VA-API hardware decode with 500 ms PLI throttle, and 331 passing tests with 0 clippy warnings.</desc>
   <defs>
     <linearGradient id="perf-bg-d" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0B0F16"/>
@@ -64,7 +64,7 @@
   <g transform="translate(986, 30)">
     <circle cx="5" cy="7" r="3" fill="#38BDF8" class="dot d5"/>
     <text x="16" y="11" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#94A3B8">QUALITY &amp; IPC</text>
-    <text x="0" y="56" class="sans" font-size="28" font-weight="700" letter-spacing="-0.8" fill="#F8FAFC">326 PASS</text>
+    <text x="0" y="56" class="sans" font-size="28" font-weight="700" letter-spacing="-0.8" fill="#F8FAFC">331 PASS</text>
     <text x="0" y="84" class="mono" font-size="10.5" fill="#94A3B8">0 warnings · 0600 UDS</text>
   </g>
 </svg>
